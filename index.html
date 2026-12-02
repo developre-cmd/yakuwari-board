@@ -2231,12 +2231,12 @@ function renderStaffList(){
     },"削除する");};
     card.querySelector('.lock-btn').onclick=()=>{ s.locked=!isLockedStaff(s); saveStaff(); renderStaffList(); toast(s.locked?`${s.name||"スタッフ"} を保存しました（変更するときは「編集」）`:`${s.name||"スタッフ"} を編集できます`); };
     if(isLockedStaff(s)){ card.classList.add("locked"); card.querySelectorAll("input,select,button").forEach(el=>{ if(!el.classList.contains("lock-btn"))el.disabled=true; }); } // 保存済みは、画面上で変更できない
-    if(ROLE!=="admin"){ card.querySelectorAll("input,select,button,textarea").forEach(el=>{el.disabled=true;}); card.querySelectorAll(".lock-btn,.del,.mv-up,.mv-dn").forEach(el=>el.hidden=true); } // 管理者以外は閲覧のみ
+    if(ROLE!=="admin"){ card.querySelectorAll("input,select,button,textarea").forEach(el=>{el.disabled=true;}); card.querySelectorAll(".lock-btn,.del,.mv-up,.mv-dn").forEach(el=>{ el.hidden=true; el.style.display="none"; }); } // 管理者以外は閲覧のみ
     w.appendChild(card);
   });
-  const ar=$("#newStaffName")&&$("#newStaffName").closest(".edit-row"); if(ar)ar.hidden=ROLE!=="admin";
+  const ar=$("#newStaffName")&&$("#newStaffName").closest(".edit-row"); if(ar){ ar.hidden=ROLE!=="admin"; ar.style.display=ROLE==="admin"?"":"none"; } // スタッフの追加は管理者のみ
 }
-function addStaffMaster(){
+function addStaffMaster(){ if(ROLE!=="admin"){ toast("スタッフの追加は、管理者のみできます"); return; }
   const n=$("#newStaffName").value.trim();if(!n)return;
   const s={id:uid(),name:n,locked:false,color:STAFF_COLORS[S.staff.length%STAFF_COLORS.length],typeId:S.types[0].id,off:null,hours:null,job:"",canDrive:false,canHiace:false,canNight:false,nightOnly:false,nightCount:null};
   S.staff.push(s);S.day.selected.push(s.id);saveStaff();saveDay();
