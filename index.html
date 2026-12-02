@@ -718,17 +718,22 @@
       </div>
     </div>
 
-    <div class="settings-group" id="grpAccess" hidden>
-      <h2 class="settings-group-title"><span class="sgt-ico">🔐</span>アクセスとログイン（管理者のみ）</h2>
+    <div class="settings-group" id="grpStaffLedger">
+      <h2 class="settings-group-title"><span class="sgt-ico">👥</span>スタッフ</h2>
       <div class="settings-grid">
         <div class="setting-card">
           <div class="sc-icon">👥</div>
           <div class="sc-body">
             <h3>スタッフ台帳</h3>
-            <p>管理者のみ。スタッフの氏名・色・雇用形態・月の休日数・勤務時間帯を編集します。役割分担・勤務表の両方で使われます。</p>
+            <p id="stgStaffNote">スタッフの氏名・色・雇用形態・月の休日数・勤務時間帯を編集します（編集は管理者のみ）。管理者以外は、この部署の個人設定と部署のまとめを見られます。</p>
           </div>
-          <button class="btn" id="stgStaff">編集する</button>
+          <button class="btn" id="stgStaff">見る</button>
         </div>
+      </div>
+    </div>
+    <div class="settings-group" id="grpAccess" hidden>
+      <h2 class="settings-group-title"><span class="sgt-ico">🔐</span>アクセスとログイン（管理者のみ）</h2>
+      <div class="settings-grid">
         <div class="setting-card">
           <div class="sc-icon">🕘</div>
           <div class="sc-body">
@@ -3030,7 +3035,7 @@ function updateFacilityUI(){
   $("#facSwitch").hidden=!isAdmin;
   $("#facBadge").hidden=isAdmin;
   $("#btnPrintAll").hidden=!isAdmin; $("#btnKotSide").hidden=!isAdmin;
-  $("#btnStaffMgr").hidden=false; $("#btnStaffMgr").textContent=isAdmin?"スタッフ台帳を編集":"スタッフ台帳を見る"; $("#stgStaff").hidden=!isAdmin; // 管理者以外は閲覧のみ（全部署の一覧は見られない）
+  $("#btnStaffMgr").hidden=false; $("#btnStaffMgr").textContent=isAdmin?"スタッフ台帳を編集":"スタッフ台帳を見る"; $("#stgStaff").hidden=false; $("#stgStaff").textContent=isAdmin?"編集する":"見る"; // 管理者以外は閲覧のみ（全部署の一覧は見られない）。設定の画面からも開ける（役割分担ボードを使わない部署でも）
   if(isAdmin){
     const sel=$("#facSwitchSel");
     if(!sel.dataset.built){
