@@ -300,7 +300,9 @@
   table.roster td.rc.sh-e{background:#E4F3BD}
   table.roster td.rc.sh-l{background:#FFEAD1}
   table.roster td.rc.sh-n{background:#3F6FB5}
-  table.roster td.rc.sh-e,table.roster td.rc.sh-l{color:#000!important}
+  table.roster td.rc.sh-ka{background:#D3E8F8}
+  table.roster td.rc.sh-kn{background:#F7D9E5}
+  table.roster td.rc.sh-e,table.roster td.rc.sh-l,table.roster td.rc.sh-ka,table.roster td.rc.sh-kn{color:#000!important}
   table.roster td.rc.sh-n{color:#fff!important}
   table.roster td.rc.sh-n .tm{color:#FFD6D3}
   table.roster td.rc.chg-y{background:rgba(250,204,21,.45)!important}
@@ -783,6 +785,7 @@
     <div class="mlabel">この日だけの勤務時間（通常：<span id="timeEditUsual"></span>）</div>
     <div id="timeEditSel" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"></div>
     <div id="timeEditBrk" style="margin-top:12px"></div>
+    <div id="timeEditShowBox" style="margin-top:12px" hidden><label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px"><input type="checkbox" id="timeEditShow" style="width:18px;height:18px;accent-color:var(--accent)">シフト表に勤務時間を表示する</label></div>
     <div id="timeEditErr" role="alert" style="margin-top:12px;color:#C62828;font-weight:700;font-size:13px;line-height:1.5"></div>
   </div>
   <div class="modal-foot"><button class="btn" id="timeEditReset">通常に戻す</button><button class="btn primary" id="timeEditSave">決定</button></div>
@@ -840,7 +843,7 @@
       <div style="margin-top:6px;display:flex;gap:8px"><button class="btn sm" id="kotAll" type="button">実際の部署すべて</button><button class="btn sm" id="kotNone" type="button">すべて外す</button></div></div>
     <div style="overflow-x:auto"><table id="kotTable" style="border-collapse:collapse;font-size:13px;width:100%"></table></div>
     <div id="kotNotes" style="font-size:12.5px;margin-top:10px"></div>
-    <p style="font-size:12px;color:var(--ink-soft);margin-top:10px">各部署が「予定として確定」した内容を書き出します（確定していない部署は出ません）。列の並びは、「#勤務日・従業員コード・パターンコード・出勤予定・退勤予定・休憩開始予定・休憩終了予定・時間帯区分コード・全日休暇・半休種別名称」です。公休・希望休の日は全日休暇「公休」、有休の日は「有休」の行になります（時間は空）。半日の休みは、勤務する側の時間だけを書き出します（半休種別は空）。時間帯区分コードは、パターンコードと同じコードを出します（休みの日は空）。</p>
+    <p style="font-size:12px;color:var(--ink-soft);margin-top:10px">各部署が「予定として確定」した内容を書き出します（確定していない部署は出ません）。列の並びは、KOTの入力レイアウトと同じ13列です（#勤務日※・従業員コード※・パターンコード・出勤予定・退勤予定・休憩開始予定・休憩終了予定・時間帯区分コード・全日休暇・半休種別名称・時間単位休暇-休暇区分名称・時間単位休暇-開始時刻・時間単位休暇-終了時刻）。時間単位休暇の3列は、いまは空です。公休・希望休の日は全日休暇「公休」、有休の日は「有休」の行になります（時間は空）。半日の休みは、勤務する側の時間を書き出し、半休種別名称に、午前・午後と休暇区分名を書きます（例：AM有休、PM公休）。時間帯区分コードは、パターンコードと同じコードを出します（休みの日は空）。</p>
   </div>
   <div class="modal-foot"><button class="btn" id="kotGo">CSVを書き出す</button><button class="btn primary" data-close>閉じる</button></div>
 </div></div>
@@ -1133,7 +1136,7 @@ const hasDriveJob=()=>jobsOf().some(j=>j.drive);
 const KOT_EXCLUDE=["support"]; // KOTに反映しない部署（サポート）。台帳のコード入力も、CSVの書き出しも、なし
 const ASSIST_TO={day:"home",home:"day"}, ASSIST_COLOR="#B5762E", ASSIST_SHORT={day:"デイ",home:"訪問"};
 // 勤務表のマスに入れる、ドライバー（送迎）の記号。時間は勤務時間設定一覧の「ドライバー」の区分（朝 8:00〜10:00／夕 16:00〜18:00／朝夕＝朝＋夕）。出勤1日として数える
-const KIT_PATTERNS=[["朝","5:30〜9:00"],["朝日","5:30〜13:00"],["早1","9:00〜13:00"],["早2","9:00〜14:00"],["遅1","10:00〜15:00"],["遅2","11:00〜15:00"],["日夜","11:00〜18:30"],["夜","15:00〜18:30"],["早","5:30〜14:30"],["日F","8:30〜17:30"],["遅","9:30〜18:30"]]; // 「日F」は月給・契約の「日」（勤務表では「日」と表示。時給の「日」とは別の時間）。「早」「遅」「日F」は月給・契約、朝〜夜（早1・早2・遅1・遅2を含む）は時給 // 栄養士・厨房の勤務（勤務時間設定一覧の「厨房」と同じ）
+const KIT_PATTERNS=[["朝","5:30〜9:00"],["朝日","5:30〜13:00"],["早1","9:00〜13:00"],["早2","9:00〜14:00"],["遅1","10:00〜15:00"],["遅2","11:00〜15:00"],["日夜","11:00〜18:30"],["夜","15:00〜18:30"],["早","5:30〜14:30"],["日F","8:30〜17:30"],["日F9","9:00〜18:00"],["遅","9:30〜18:30"]]; // 「日F」は月給・契約の「日」（勤務表では「日」と表示。時給の「日」とは別の時間）。「早」「遅」「日F」は月給・契約、朝〜夜（早1・早2・遅1・遅2を含む）は時給 // 栄養士・厨房の勤務（勤務時間設定一覧の「厨房」と同じ）
 // 栄養士・厨房：時間帯ごとの人数（平日）。その時間帯のあいだ、いつも、この人数以上が勤務している状態にする。1日の最低出勤人数は使わない
 const KIT_BANDS=[{id:"b1",g:"wk",s:"5:30",e:"9:00",n:1},{id:"b2",g:"wk",s:"9:00",e:"13:00",n:2},{id:"b3",g:"wk",s:"15:00",e:"18:30",n:1},{id:"u1",g:"sun",s:"5:30",e:"9:00",n:1},{id:"u2",g:"sun",s:"9:00",e:"13:00",n:1},{id:"u3",g:"sun",s:"15:00",e:"18:30",n:1}]; // wk＝月〜土曜、sun＝日曜（祝日は関係なし）
 const kitBandsOf=g=>KIT_BANDS.filter(b=>!g||b.g===g).map(b=>({...b,n:((S.kband||{})[b.id]!==undefined)?(Number(S.kband[b.id])||0):b.n}));
@@ -1142,15 +1145,18 @@ const kitRange=code=>{ if(typeof code==="string"&&code.startsWith("R:")){ const 
 const kitTimeLabel=code=>{ const r=kitRange(code); const f=m=>Math.floor(m/60)+":"+String(m%60).padStart(2,"0"); return r?`${f(r[0])}〜${f(r[1])}`:""; };
 const kitWeekday=d=>!isSetOff(d); // 休業日は、人数を求めない
 const kitBandsDay=d=>kitBandsOf(dow(S.ym,d)===0?"sun":"wk"); // その日の時間帯ごとの人数（日曜は日曜の設定、ほかは月〜土曜の設定。祝日は関係なし）
-const kitCodeOf=(c,st)=>{ if(c==="日"){ if(st&&kitIsHourly(st)&&kitRange("W:"+st.id))return "W:"+st.id; return "日F"; } if(c==="日F")return null; return KIT_PATTERNS.some(x=>x[0]===c)?c:null; }; // 「日」：月給・契約は8:30〜17:30、時給は台帳の勤務時間（勤務表には、B6などの記号で出る）
+const kitCodeOf=(c,st)=>{ if(c==="日"){ if(st&&kitIsHourly(st)&&kitRange("W:"+st.id))return "W:"+st.id; if(st&&!kitIsHourly(st)){ const ps=kitPatsOf(st); if(ps.includes("日F9")&&!ps.includes("日F"))return "日F9"; /* 台帳で「日 9:00〜」だけを選んだ月給・契約は9:00〜18:00（日勤B） */ } return "日F"; } if(c==="日F"||c==="日F9")return null; return KIT_PATTERNS.some(x=>x[0]===c)?c:null; }; // 「日」：月給・契約は8:30〜17:30、時給は台帳の勤務時間（勤務表には、B6などの記号で出る）
 const kitAdj=(r,b)=>{ if(!r)return null; const bs=hmN(b.s), be=hmN(b.e); return [(r[0]>bs&&r[0]<=bs+30)?bs:r[0], (r[1]<be&&r[1]>=be-30)?be:r[1]]; }; // 時間帯の始まりから30分以内に入る人（例：遅 9:30〜 → 9:00〜13:00）、終わりの30分以内まで残る人も、その時間帯の人数に数える
 const kitBandMin=(codes,b)=>{ let mn=Infinity; for(let t=hmN(b.s);t<hmN(b.e);t+=30){ let c=0; codes.forEach(code=>{const r=code&&kitAdj(kitRange(code),b); if(r&&r[0]<=t&&r[1]>=t+30)c++;}); if(c<mn)mn=c; } return mn===Infinity?0:mn; }; // 30分ごとに数えて、いちばん少ない人数
-const KIT_FULL=["早","日F","遅"]; // 栄養士・厨房の月給・契約が入れる勤務。半日は、常勤のAM休・PM休（または右クリックで入れた時間）で書き出す
+const KIT_FULL=["早","日F","日F9","遅"]; // 栄養士・厨房の月給・契約が入れる勤務。半日は、常勤のAM休・PM休（または右クリックで入れた時間）で書き出す
  // 月給・契約が入れる勤務（勤務時間設定一覧の「常勤（栄養士）」）。公休を2回続けてタップした半日は、常勤のAM休・PM休の時間で数える。時給は、朝・朝日・早1…から選ぶ
 const KIT_FULL_CHOICES=[["早|日F|遅","早・日・遅が可能"],["早|遅","早・遅が可能"],["早|日F","早・日が可能"],["日F|遅","日・遅が可能"],["早","早のみ可能"],["日F","日のみ可能"],["遅","遅のみ可能"]]; // 月給・契約：1つ選ぶ
-const kitName=c=>c==="日F"||(typeof c==="string"&&c.startsWith("W:"))?"日":c;
+const kitName=c=>c==="日F"||c==="日F9"||(typeof c==="string"&&c.startsWith("W:"))?"日":c;
+const KIT_DISP={"早":"朝日","遅":"日夜"}; // 栄養士・厨房の月給・契約の「早」「遅」は、画面では「朝日」「日夜」と表示する（中のコードは早・遅のまま。時給の「朝日」「日夜」とは、マスの色で見分ける）
+const kitDisp=c=>FSCOPE==="kitchen"?(KIT_DISP[c]||c):c;
 const kitIsHourly=s=>!!(s&&/時給/.test((typeById(s.typeId)||{}).name||""));
-const kitHalfCode=(sid,d)=>{ const h=(S.rhalf[sid]||{})[d]; if(!h)return null; const t=(S.rtime[sid]||{})[d]; if(t&&t.s&&t.e)return "R:"+t.s+"-"+t.e; /* 右クリックで入れた、働く時間 */ return h==="am"?"H:pm":"H:am"; }; // 半日の休み：勤務する側の時間（勤務時間設定一覧の常勤「AM休」8:30〜12:30／「PM休」13:30〜17:30）で数える。 // 午前休み＝午後に勤務（PM栄）、午後休み＝午前に勤務（AM栄）
+const kitHalfBase=(s,hr)=>{ /* 栄養士・厨房の月給・契約：半休の働く時間は、台帳の基本の出勤時間（先頭のチェック）の、午前休なら終わりの4時間、午後休なら始まりの4時間 */ const r=s&&!kitIsHourly(s)&&kitRange(kitPatOf(s)||""); if(!r)return null; const f=m=>Math.floor(m/60)+":"+String(m%60).padStart(2,"0"); return hr==="am"?{s:f(Math.max(r[0],r[1]-240)),e:f(r[1])}:{s:f(r[0]),e:f(Math.min(r[1],r[0]+240))}; };
+const kitHalfCode=(sid,d)=>{ const h=(S.rhalf[sid]||{})[d]; if(!h)return null; const t=(S.rtime[sid]||{})[d]; if(t&&t.s&&t.e)return "R:"+t.s+"-"+t.e; /* 右クリックで入れた、働く時間 */ const kb=kitHalfBase(S.staff.find(x=>x.id===sid),h); if(kb)return "R:"+kb.s+"-"+kb.e; return h==="am"?"H:pm":"H:am"; }; // 半日の休み：勤務する側の時間（勤務時間設定一覧の常勤「AM休」8:30〜12:30／「PM休」13:30〜17:30）で数える。 // 午前休み＝午後に勤務（PM栄）、午後休み＝午前に勤務（AM栄）
 const kitOptsOf=s=>{ const hr=kitIsHourly(s); return KIT_PATTERNS.filter(x=>(hr?!KIT_FULL.includes(x[0]):KIT_FULL.includes(x[0]))); }; // 時給：朝・朝日・早1・早2・遅1・遅2・日夜・夜。月給・契約：早・日・遅
 const kitPatsBase=s=>{ if(kitIsHourly(s)&&Array.isArray(s.kPats)&&s.kPats.length===0)return kitRange("W:"+s.id)?["W:"+s.id]:[]; /* 時給：チェックを全部外した状態。勤務時間が入っていれば、その時間（B6など）で入れる */ let a=Array.isArray(s&&s.kPats)?s.kPats:((s&&s.kPat)?[s.kPat]:[]); a=a.map(c=>(kitIsHourly(s)?({"早":"早1","遅":"遅2"}):({"朝栄":"早","遅栄":"遅","早1":"早","早2":"早","遅1":"遅","遅2":"遅"}))[c]||c); /* 時給の以前の「早」「遅」は、同じ時間の早1・遅2に */ const ok=kitOptsOf(s).map(x=>x[0]); a=ok.filter(c=>a.includes(c)); return a.length?a:(kitIsHourly(s)?(kitRange("W:"+s.id)?["W:"+s.id]:["早1"]):["日F"]); }; // 台帳で選んだ勤務（複数選べる。未選択は、時給が早1、月給・契約が日）
 const kitIsContract=s=>!!(s&&!kitIsHourly(s)&&typeName(s)==="契約");
@@ -1170,7 +1176,7 @@ function kitAssignDay(d,exceptSid,cnt){
     const ps=kitPatsOf(s); if(!ps.length)res[s.id]=null; else if(ps.length===1)res[s.id]=ps[0]; else multi.push(s); });
   multi.sort((x,y)=>kitPatsOf(x).length-kitPatsOf(y).length);
   // 選ぶ順番：①5:30〜と〜18:30の時間帯の不足が少ない ②日中の時間帯の不足が少ない ③月給・契約は「日」より早・遅 ④その人の回数が少ない勤務
-  multi.forEach(s=>{ let best=null,bk=null; const hr=kitIsHourly(s); kitPatsOf(s).forEach(pt=>{ res[s.id]=pt; const v=Object.values(res), k=[kitDeficit(d,v,"edge"),kitDeficit(d,v,"mid"),(!hr&&pt==="日F")?1:0,(cnt&&cnt[s.id]&&cnt[s.id][pt])||0];
+  multi.forEach(s=>{ let best=null,bk=null; const hr=kitIsHourly(s); kitPatsOf(s).forEach(pt=>{ res[s.id]=pt; const v=Object.values(res), k=[kitDeficit(d,v,"edge"),kitDeficit(d,v,"mid"),(!hr&&(pt==="日F"||pt==="日F9"))?1:0,(cnt&&cnt[s.id]&&cnt[s.id][pt])||0];
     if(!bk||k.some((x,i)=>x!==bk[i]&&k.slice(0,i).every((y,j)=>y===bk[j])&&x<bk[i])){best=pt;bk=k;} }); res[s.id]=best; });
   return res; }
 const kitDayCodes=(d,exceptSid)=>{ const r=kitAssignDay(d,exceptSid,null); return S.staff.map(s=>r[s.id]); };
@@ -1391,7 +1397,7 @@ function loadMasters(){
     if(S.status.some(st=>st.code==="出")){ S.status=S.status.filter(st=>st.code!=="出"); if(!S.status.some(st=>st.code==="日"))S.status.unshift(JSON.parse(JSON.stringify(DEF_STATUS.find(st=>st.code==="日")))); jset(K.status,S.status); }
     if(S.statusEnabled&&S.statusEnabled.includes("出")){ S.statusEnabled=S.statusEnabled.map(c=>c==="出"?"日":c).filter((c,i,a)=>a.indexOf(c)===i); saveStatusEnabled(); } }
   S.status=JSON.parse(JSON.stringify(DEF_STATUS)); // 勤務記号は固定（設定では変更しない）。各部署の使う記号も、標準の組み合わせにそろえる
-  if(FSCOPE==="kitchen"){ const yn=S.status.find(st=>st.code==="夜"); if(yn){ yn.night=false; yn.label="夜"; yn.color="#4C6A8E"; } ["早","遅"].forEach(c=>{ const st=S.status.find(x=>x.code===c); if(st)st.label=c; }); } // 栄養士・厨房の「早」「遅」は、早番・遅番とは呼ばない（月給・契約の 5:30〜14:30／9:30〜18:30） // 栄養士・厨房の「夜」は、夕方の勤務（夜勤ではない。翌日の休みもなし）
+  if(FSCOPE==="kitchen"){ const yn=S.status.find(st=>st.code==="夜"); if(yn){ yn.night=false; yn.label="夜"; yn.color="#4C6A8E"; } [["早","朝日","#3F8FC4"],["遅","日夜","#C9507A"]].forEach(([c,l,col])=>{ const st=S.status.find(x=>x.code===c); if(st){ st.label=l; st.color=col; } }); } // 栄養士・厨房の「早」「遅」は、早番・遅番とは呼ばない（月給・契約の 5:30〜14:30／9:30〜18:30） // 栄養士・厨房の「夜」は、夕方の勤務（夜勤ではない。翌日の休みもなし）
   S.statusEnabled=(DEF_STATUS_ENABLED[FSCOPE]||S.status.map(s=>s.code)).slice();
   S.status.forEach(st=>{if(st.night===undefined)st.night=/夜/.test(st.label||st.code||"");}); // 夜勤の記号（翌日は休み）
   S.status.forEach(st=>{if(st.half===undefined)st.half=/^半/.test(st.label||st.code||"");}); // 「半休」「半有」など半日扱いの記号
@@ -1407,7 +1413,7 @@ function loadMasters(){
     seeded=false;
   }
   // migrate: ensure typeId / hours / task duration
-  S.staff.forEach(s=>{if(!s.typeId)s.typeId=S.types[0].id; if(s.off===undefined)s.off=null; if(s.hours===undefined)s.hours=null; if(FSCOPE==="day"&&s.hours&&!s.job)s.job="drv"; if(FSCOPE==="day"&&s.job==="drv"){const pt=hourlyType(); if(pt)s.typeId=pt.id; s.workTime=null;} if(FSCOPE!=="day"&&s.hours)s.hours=null; if(s.job===undefined)s.job=""; if(s.canHiace===undefined)s.canHiace=false; if(Array.isArray(s.kExtra)){ const ex=kitIsHourly(s)?[]:s.kExtra.map(c=>({"早契":"早","遅契":"遅"})[c]).filter(Boolean); if(ex.length){ const base=Array.isArray(s.kPats)?s.kPats:[]; s.kPats=KIT_FULL.filter(c=>base.includes(c)||ex.includes(c)); s.kPat=s.kPats[0]; } delete s.kExtra; } /* 以前に「早契」「遅契」にチェックした人は、「早」「遅」に移す */ if(s.monthDays===undefined)s.monthDays=null; if(s.canNight===undefined)s.canNight=false; if(s.nightOnly===undefined)s.nightOnly=false; if(s.nightCount===undefined)s.nightCount=null; if(s.workDays===undefined)s.workDays=null; if(s.canDrive===undefined){s.canDrive=(s.job==="driver"); if(s.job==="driver")s.job="";}});
+  S.staff.forEach(s=>{if(!s.typeId)s.typeId=S.types[0].id; if(s.off===undefined)s.off=null; if(s.hours===undefined)s.hours=null; if(FSCOPE==="day"&&s.hours&&!s.job)s.job="drv"; if(FSCOPE==="day"&&s.job==="drv"){const pt=hourlyType(); if(pt)s.typeId=pt.id; s.workTime=null;} if(FSCOPE!=="day"&&s.hours)s.hours=null; if(s.job===undefined)s.job=""; if(s.canHiace===undefined)s.canHiace=false; if(FSCOPE==="kitchen"&&s.dayStart&&!kitIsHourly(s)){ if(s.dayStart==="09:00"){ if(Array.isArray(s.kPats))s.kPats=s.kPats.map(c=>c==="日F"?"日F9":c); else if(!s.kPat)s.kPats=["日F9"]; } s.dayStart=null; } /* 以前の「日勤の開始時間」は、基本の出勤時間の「日 9:00〜」に統合 */ if(Array.isArray(s.kExtra)){ const ex=kitIsHourly(s)?[]:s.kExtra.map(c=>({"早契":"早","遅契":"遅"})[c]).filter(Boolean); if(ex.length){ const base=Array.isArray(s.kPats)?s.kPats:[]; s.kPats=KIT_FULL.filter(c=>base.includes(c)||ex.includes(c)); s.kPat=s.kPats[0]; } delete s.kExtra; } /* 以前に「早契」「遅契」にチェックした人は、「早」「遅」に移す */ if(s.monthDays===undefined)s.monthDays=null; if(s.canNight===undefined)s.canNight=false; if(s.nightOnly===undefined)s.nightOnly=false; if(s.nightCount===undefined)s.nightCount=null; if(s.workDays===undefined)s.workDays=null; if(s.canDrive===undefined){s.canDrive=(s.job==="driver"); if(s.job==="driver")s.job="";}});
   sortStaffByJob(); // デイサービス：職種ごとにまとめる
   S.tasks.forEach(t=>{if(!t.dur)t.dur=30;});
   saveStaff();jset(K.status,S.status);jset(K.times,S.times);jset(K.tasks,S.tasks);jset(K.types,S.types);jset(K.roles,S.roles);
@@ -1433,14 +1439,16 @@ function halfHourOpts(cur){ const c=snapHalfHour(cur); let o=`<option value=""${
 // その日だけの時間変更（と休憩の選択）を反映したスタッフ。記号の決定に使う
 const staffOfDay=(s,o)=>({...s,workTime:{s:(o&&o.s)||(s.workTime||{}).s||"",e:(o&&o.e)||(s.workTime||{}).e||""},breakYes:(o&&o.by!=null)?o.by:s.breakYes,breakLong:(o&&o.bl!=null)?o.bl:s.breakLong});
 // 訪問介護・看護の契約：公休の半日にしたマスを右クリック（長押し）して、働く時間を表示できる（数え方は、公休の半日のまま）
-const isHalfContract=(s,e)=>{ if(!(s&&e&&e.hr))return false; const f=EXP_F||FSCOPE; if(f==="kitchen")return !kitIsHourly(s); return ["月給","契約"].includes(typeName(s))&&(f==="home"||f==="nursing"); }; // 公休・有休の半日に、働く時間を右クリックで入れられる人（訪問介護・看護と栄養士・厨房の、月給・契約）
-const baseTimeFor=(s,e)=>isHalfContract(s,e)?(e.hr==="am"?{s:"13:30",e:"17:30"}:{s:"08:30",e:"12:30"}):(s.workTime||{}); // 午前を休む日は午後（PM休）、午後を休む日は午前（AM休）の時間が通常
+const isHalfContract=(s,e)=>{ if(!(s&&e&&e.hr))return false; const f=EXP_F||FSCOPE; if(f==="kitchen")return !kitIsHourly(s); return ["月給","契約"].includes(typeName(s)); }; // 公休・有休の半日に、働く時間を右クリックで入れられる人（訪問介護・看護と栄養士・厨房の、月給・契約）
+const dayBHalf=(s,hr)=>s&&s.dayStart==="09:00"?(hr==="am"?{s:"14:00",e:"18:00"}:{s:"09:00",e:"13:00"}):null; // 日勤の開始が9:00（日勤B）の人の半休は、9:00〜18:00の、終わり／始まりの4時間
+const baseTimeFor=(s,e)=>isHalfContract(s,e)?(((EXP_F||FSCOPE)==="kitchen"?kitHalfBase(s,e.hr):dayBHalf(s,e.hr))||(e.hr==="am"?{s:"13:30",e:"17:30"}:{s:"08:30",e:"12:30"})):(s.workTime||{}); // 午前を休む日は午後（PM休）、午後を休む日は午前（AM休）の時間が通常
 function timeMark(s,d,e){ const o=(S.rtime[s.id]||{})[d]; if(!o||!e.work||!(hasOwnTime(s)||isHalfContract(s,e)))return"";
   const u=baseTimeFor(s,e), f=t=>t?t.replace(/^0/,""):"";
   const brkChg=(o.by!=null&&o.by!==s.breakYes)||(o.bl!=null&&o.bl!==s.breakLong);
-  if(!((o.s&&o.s!==u.s)||(o.e&&o.e!==u.e)||brkChg))return"";
+  const showT=!!o.show&&isHalfContract(s,e); // 「勤務時間を表示」にチェックした半日は、通常の時間でも、時間を表示する
+  if(!showT&&!((o.s&&o.s!==u.s)||(o.e&&o.e!==u.e)||brkChg))return"";
   const st=o.s||u.s, en=o.e||u.e; // 開始〜終了をそろえて表示（変更していない側は通常の時刻）
-  const sym=(st&&en)?partSymbolOf(staffOfDay(s,o)):null; // 変更後の時間と休憩に合う記号（A6・B7・P4など）。休憩の選択が済んでいないときなどで決まらなければ、時間を出す
+  const sym=(!showT&&st&&en)?partSymbolOf(staffOfDay(s,o)):null; // 変更後の時間と休憩に合う記号（A6・B7・P4など）。休憩の選択が済んでいないときなどで決まらなければ、時間を出す
   if(sym)return `<span class="ps" style="font-size:${sym.length<=2?11:sym.length===3?10:sym.length<=5?9:5.5}px">${escapeHtml(sym)}</span>`;
   const paid=isHalfContract(s,e)&&isPaidSt(statusByCode(e.code)); // 有休の半日のときは、時間の下に「有」
   return `<span class="tm" title="${f(st)}〜${f(en)}${paid?"（有休の半日）":""}">${f(st)}<br>${f(en)}${paid?`<br><b style="color:${escapeHtml((statusByCode(e.code)||{}).color||"#4A9E8F")}">有</b>`:""}</span>`; } // 記号が決まらないときは、開始と終了を、2段で小さく出す
@@ -1462,6 +1470,7 @@ function openTimeEdit(sid,day){
   const o0=(S.rtime[sid]||{})[day]||{}; timeEditCtx.brk={by:o0.by!=null?o0.by:(s.breakYes!=null?s.breakYes:null),bl:o0.bl!=null?o0.bl:(s.breakLong!=null?s.breakLong:null)};
   ["te-s","te-e"].forEach(p=>{ ["h","m"].forEach(k=>{ const el=root.querySelector('.'+p+'-'+k), prev=el.onchange; el.onchange=()=>{prev&&prev(); renderTimeBrk();}; }); });
   renderTimeBrk();
+  { const hb=$("#timeEditShowBox"); hb.hidden=!isHalfContract(s,e); $("#timeEditShow").checked=!!o0.show; }
   openModal("#timeEditOverlay");
 }
 // 時間変更の休憩の選択（6時間・6.5時間は あり／なし、7時間以上は 45分／1時間）
@@ -1489,8 +1498,9 @@ function commitTimeEdit(clear){
   $("#timeEditErr").textContent="";
   pushUndo();
   if(!S.rtime[sid])S.rtime[sid]={};
+  const showT=!clear&&isHalfContract(s,eh)&&$("#timeEditShow").checked;
   const bk=(timeEditCtx.brk)||{}, by=(bk.by!=null&&bk.by!==s.breakYes)?bk.by:null, bl=(bk.bl!=null&&bk.bl!==s.breakLong)?bk.bl:null; // 休憩の選択が、台帳の設定と違うときだけ保存
-  if(clear||((!a&&!b)||(a===(u.s||"")&&b===(u.e||"")))&&by==null&&bl==null)delete S.rtime[sid][day]; else { const o={s:a,e:b}; if(by!=null)o.by=by; if(bl!=null)o.bl=bl; S.rtime[sid][day]=o; }
+  if(clear||((!a&&!b)||(a===(u.s||"")&&b===(u.e||"")))&&by==null&&bl==null&&!showT)delete S.rtime[sid][day]; else { const o={s:a,e:b}; if(by!=null)o.by=by; if(bl!=null)o.bl=bl; if(showT)o.show=true; S.rtime[sid][day]=o; }
   saveRoster();renderRoster();closeModal("#timeEditOverlay");timeEditCtx=null;
   toast(clear?"通常の勤務時間に戻しました":"この日の勤務時間を設定しました");
 }
@@ -1871,7 +1881,7 @@ let brush=DEF_STATUS[0].code;
 function renderBrushes(){
   const w=$("#brushes");w.innerHTML="";
   const mkBrush=st=>{ const b=document.createElement('button');b.className="brush";b.setAttribute('aria-pressed',brush===st.code);
-    b.innerHTML=`<span class="chip" style="background:${isWishStatus(st)?WISH_RED:st.color}">${isWishStatus(st)?"希":(st.code==="公"?"休":st.code)}</span>${st.label}`;
+    b.innerHTML=`<span class="chip" style="background:${isWishStatus(st)?WISH_RED:st.color}">${isWishStatus(st)?"希":(st.code==="公"?"休":kitDisp(st.code))}</span>${st.label}`;
     b.onclick=()=>{brush=st.code;renderBrushes();}; return b; };
   if(FSCOPE==="kitchen"){ // 栄養士・厨房：記号を、月給・契約（上）／時給（下）／休みに分けて並べる
     w.style.cssText="display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;flex:1 1 100%;min-width:0";
@@ -1959,7 +1969,7 @@ function renderKitGuide(){ const g=$("#kitGuide"); if(!g)return; if(FSCOPE!=="ki
   const ticks=Array.from({length:H1-H0+1},(_,i)=>H0+i);
   const bandBg=kitBandsOf("wk").map(b=>`<span class="kg-band" style="left:${pct(hmN(b.s))}%;width:${pct(hmN(b.e))-pct(hmN(b.s))}%"></span>`).join("");
   const row=c=>{ const r=kitRange(c); if(!r)return ""; const st=statusByCode(kitName(c))||{}, col=st.color||"#7A8580";
-    return `<div class="kg-row"><span class="kg-sym" style="background:${col}">${escapeHtml(kitName(c))}</span><span class="kg-time">${kitTimeLabel(c)}</span><span class="kg-track">${bandBg}<span class="kg-bar" style="left:${pct(r[0])}%;width:${pct(r[1])-pct(r[0])}%;background:${col}"></span></span></div>`; };
+    return `<div class="kg-row"><span class="kg-sym" style="background:${col}">${escapeHtml(kitDisp(kitName(c)))}</span><span class="kg-time">${kitTimeLabel(c)}</span><span class="kg-track">${bandBg}<span class="kg-bar" style="left:${pct(r[0])}%;width:${pct(r[1])-pct(r[0])}%;background:${col}"></span></span></div>`; };
   const grp=(t,codes)=>`<div class="kg-grp"><div class="kg-h">${t}</div>${codes.map(row).join("")}</div>`;
   const axis=`<div class="kg-row kg-axis"><span class="kg-sym" style="visibility:hidden"></span><span class="kg-time"></span><span class="kg-track kg-ticks">${ticks.map(h=>`<span style="left:${pct(h*60)}%">${h}</span>`).join("")}</span></div>`;
   g.innerHTML=`<div class="kg-cols"><div class="kg-col">${axis}${grp("月給・契約",KIT_FULL)}</div><div class="kg-col">${axis}${grp("時給",KIT_PATTERNS.map(x=>x[0]).filter(c=>!KIT_FULL.includes(c)))}</div></div><div class="kg-note">うすい色の帯は、人数をそろえる時間帯（${kitBandsOf("wk").map(b=>b.s+"〜"+b.e).join("・")}）です。時給の人の「日」は、台帳の勤務時間で入ります。</div>`; }
@@ -1998,9 +2008,9 @@ function renderRoster(){
       if(sc){ if(e.hr){ const kr=sc.findIndex(c=>c.codes.includes(e.code)), kw=sc.findIndex(c=>c.codes.includes("日")||c.codes.includes("出")); if(kr>=0)cnt[kr]+=0.5; if(kw>=0)cnt[kw]+=0.5; }
         else { const k=sc.findIndex(c=>c.codes.includes(e.code)); if(k>=0)cnt[k]+=1; } }
       const tmk=timeMark(s,d,e); // 時間変更した日は、記号（日勤など）を出さず、時間だけを赤で表示
-      const hs=e.code&&statusByCode(e.code),hv=(S.rhalf[s.id]||{})[d],shown=(psym&&hs&&hs.work&&!hs.half&&(e.code==="日"||e.code==="出"))?psym:(e.code==="公"?"休":e.code), /* 公休は「休」と表示 */hm=(hs&&hs.half&&hv)?`<span class="hm">${hv==='pm'?'後':'前'}</span>`:'';
+      const hs=e.code&&statusByCode(e.code),hv=(S.rhalf[s.id]||{})[d],shown=(psym&&hs&&hs.work&&!hs.half&&(e.code==="日"||e.code==="出"))?psym:(e.code==="公"?"休":kitDisp(e.code)), /* 公休は「休」と表示。栄養士・厨房の月給・契約の早・遅は、朝日・日夜と表示 */hm=(hs&&hs.half&&hv)?`<span class="hm">${hv==='pm'?'後':'前'}</span>`:'';
       const chg=planDiff(s.id,d);
-      bodyH+=`<td class="rc ${clsFor(d)}${(e.code==="早"||e.code==="早1"||e.code==="早2")?' sh-e':(e.code==="遅"||e.code==="遅1"||e.code==="遅2")?' sh-l':(e.code==="夜"&&nightDeptOn())?' sh-n':''}${e.auto?' auto':''}${chg?' chg-'+chg.k:''}"${chg?` title="${escapeHtml(chg.text)}"`:''} data-sid="${s.id}" data-day="${d}" style="${(e.code==="日"||e.code==="早"||e.code==="遅"||drvSymOf(e.code)||(FSCOPE==="kitchen"&&KIT_PATTERNS.some(x=>x[0]===e.code)))?'color:var(--shift-black)':((e.code===(closedStatus()||{}).code||isPaidSt(statusByCode(e.code)))?`color:${WISH_RED}`:(e.color?`color:${e.color}`:''))}">${tmk||(e.hr?`<span class="hl">${e.hr==='pm'?'PM':'AM'}${e.code==='公'?'休':e.code}</span>`:((hs&&isWishStatus(hs)?'<span class="wish">希</span>':(((shown!==e.code&&shown!=="休")||(drvSymOf(e.code)&&e.code.length>1))?`<span class="ps" style="font-size:${shown.length<=2?11:shown.length===3?10:shown.length<=5?9:5.5}px">${escapeHtml(shown)}</span>`:shown))+hm))}</td>`;}
+      bodyH+=`<td class="rc ${clsFor(d)}${(FSCOPE==="kitchen"&&e.code==="早")?' sh-ka':(FSCOPE==="kitchen"&&e.code==="遅")?' sh-kn':(e.code==="早"||e.code==="早1"||e.code==="早2")?' sh-e':(e.code==="遅"||e.code==="遅1"||e.code==="遅2")?' sh-l':(e.code==="夜"&&nightDeptOn())?' sh-n':''}${e.auto?' auto':''}${chg?' chg-'+chg.k:''}"${chg?` title="${escapeHtml(chg.text)}"`:''} data-sid="${s.id}" data-day="${d}" style="${(e.code==="日"||e.code==="早"||e.code==="遅"||drvSymOf(e.code)||(FSCOPE==="kitchen"&&KIT_PATTERNS.some(x=>x[0]===e.code)))?'color:var(--shift-black)':((e.code===(closedStatus()||{}).code||isPaidSt(statusByCode(e.code)))?`color:${WISH_RED}`:(e.color?`color:${e.color}`:''))}">${tmk||(e.hr?`<span class="hl">${e.hr==='pm'?'PM':'AM'}${e.code==='公'?'休':e.code}</span>`:((hs&&isWishStatus(hs)?'<span class="wish">希</span>':(((shown!==e.code&&shown!=="休")||(drvSymOf(e.code)&&e.code.length>1))?`<span class="ps" style="font-size:${shown.length<=2?11:shown.length===3?10:shown.length<=5?9:5.5}px">${escapeHtml(shown)}</span>`:shown))+hm))}</td>`;}
     const off=offCount(s.id),tgt=staffTarget(s);
     const cls=tgt==null?'ok':off<tgt?'under':off>tgt?'over':'ok';
     if(sc){ const tot=cnt.reduce((a,b)=>a+b,0); boxRows.push({cnt,tot,off,tgt});
@@ -2164,10 +2174,11 @@ function renderStaffList(){
         <div class="fl" style="flex:1"><span>勤務時間帯（ドライバー）</span><div class="seg hseg">${hbtns}</div></div>
       </div>`:""}
       ${hdetail}
+      ${isHalfContract(s,{hr:"am",work:true})?`<div class="line2"><div style="font-size:12px;color:var(--ink-soft)">半休（公休・有休の半日）の働く時間：<b>午前休</b> ${baseTimeFor(s,{hr:"am"}).s.replace(/^0/,"")}〜${baseTimeFor(s,{hr:"am"}).e}　／　<b>午後休</b> ${baseTimeFor(s,{hr:"pm"}).s.replace(/^0/,"")}〜${baseTimeFor(s,{hr:"pm"}).e}（半休のマスを右クリックで、この日だけ変えられます）</div></div>`:""}
       ${FSCOPE==="office"?`<div class="line2"><label class="wk" style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px"><input type="checkbox" class="hq-in" ${s.hq?"checked":""} style="width:18px;height:18px;accent-color:var(--accent)">本部所属</label></div>`:""}
       ${FSCOPE==="kitchen"?(kitIsHourly(s)
         ?`<div class="line2"><div class="fl" style="flex:1"><span>勤務（入れる勤務を選びます。複数選べます）</span><div class="kit-pats" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px">${kitOptsOf(s).map(([c,lb])=>`<label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;white-space:nowrap"><input type="checkbox" data-pat="${c}" ${kitPatsOf(s).includes(c)?"checked":""} style="width:17px;height:17px;accent-color:var(--accent)">${c}<span style="font-weight:400;color:var(--ink-soft);font-size:12px">${kitTimeLabel(c)||lb}</span></label>`).join("")}</div></div></div>`
-        :`<div class="line2"><div class="fl" style="flex:1"><span>基本の出勤時間（チェックした勤務に入れます。複数選べます）</span><div class="kit-full" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px">${KIT_FULL.map(c=>`<label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;white-space:nowrap"><input type="checkbox" data-pat="${c}" ${kitPatsOf(s).includes(c)?"checked":""} style="width:17px;height:17px;accent-color:var(--accent)">${kitName(c)}<span style="font-weight:400;color:var(--ink-soft);font-size:12px">${kitTimeLabel(c)}</span></label>`).join("")}</div></div></div>`):""}
+        :`<div class="line2"><div class="fl" style="flex:1"><span>基本の出勤時間（チェックした勤務に入れます。複数選べます）</span><div class="kit-full" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px">${KIT_FULL.map(c=>`<label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;white-space:nowrap"><input type="checkbox" data-pat="${c}" ${kitPatsOf(s).includes(c)?"checked":""} style="width:17px;height:17px;accent-color:var(--accent)">${kitDisp(kitName(c))}<span style="font-weight:400;color:var(--ink-soft);font-size:12px">${kitTimeLabel(c)}</span></label>`).join("")}</div></div></div>`):""}
       ${FSCOPE==="kitchen"?`<div class="line2"><label class="wk" style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px"><input type="checkbox" class="rd-in" ${s.rdQual?"checked":""} style="width:18px;height:18px;accent-color:var(--accent)">管理栄養士</label></div>`:""}
       ${(!isDrv&&!hasOwnTime(s)&&(FSCOPE==="home"||FSCOPE==="nursing"))?`<div class="line2"><div class="fl"><span>日勤の開始時間（KOT用）</span>
         <div style="display:flex;gap:16px;flex-wrap:wrap"><label class="wk" style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px"><input type="checkbox" class="ds-a"${(typeName(s)==="契約"?s.dayStart==="08:30":s.dayStart!=="09:00")?" checked":""} style="width:18px;height:18px;accent-color:var(--accent)">8:30（日勤A　8:30〜17:30）</label>
@@ -2494,7 +2505,7 @@ function openSettings(){
   $("#kitTimeBox").hidden=FSCOPE!=="kitchen";
   { const kt=$("#kitTimeList"); kt.innerHTML=""; if(FSCOPE==="kitchen")KIT_PATTERNS.forEach(([c,lb])=>{ const r0=kitRange(c); const t={s:String(Math.floor(r0[0]/60)).padStart(2,"0")+":"+String(r0[0]%60).padStart(2,"0"),e:String(Math.floor(r0[1]/60)).padStart(2,"0")+":"+String(r0[1]%60).padStart(2,"0")};
       const row=document.createElement('div'); row.className="edit-row";
-      row.innerHTML=`<span style="width:110px;flex:none;font-weight:700;font-size:13px">${escapeHtml(c==="日F"?"日（月給・契約）":c==="日"?"日（時給）":KIT_FULL.includes(c)?c+"（月給・契約）":c)}</span><select class="kt-s">${halfHourOpts(t.s)}</select><span>〜</span><select class="kt-e">${halfHourOpts(t.e)}</select>`;
+      row.innerHTML=`<span style="width:110px;flex:none;font-weight:700;font-size:13px">${escapeHtml(c==="日F"?"日 8:30〜（月給・契約）":c==="日F9"?"日 9:00〜（月給・契約）":c==="日"?"日（時給）":KIT_FULL.includes(c)?kitDisp(c)+"（月給・契約）":c)}</span><select class="kt-s">${halfHourOpts(t.s)}</select><span>〜</span><select class="kt-e">${halfHourOpts(t.e)}</select>`;
       const upd=()=>{ const s0=row.querySelector(".kt-s").value, e0=row.querySelector(".kt-e").value; if(!s0||!e0)return; if(hmN(e0)<=hmN(s0)){ toast("終わりの時間は、始まりより後にしてください"); return; } if(!S.shiftTimes)S.shiftTimes={}; S.shiftTimes[c]={s:s0,e:e0}; saveMeta(); if(S.tab==="roster")renderRoster(); };
       row.querySelector(".kt-s").onchange=upd; row.querySelector(".kt-e").onchange=upd; kt.appendChild(row); }); }
   $("#shiftTimeBox").hidden=!DEF_SHIFTTIMES[FSCOPE];
@@ -3332,8 +3343,9 @@ function kotTimes(f,s,code,half,tm,shiftTimes){
   const stt=statusByCode(code);
   const mk=(r,over,noBreak)=>{ if(!r)return {err:"勤務時間設定一覧に、記号がありません"}; const [bs,be]=noBreak?["",""]:kotSlot(r); const st=normHM(over&&over.s||r.s), en=normHM(over&&over.e||r.e); return {st,en,bs,be,pc:(st===normHM(r.s)&&en===normHM(r.e))?(r.pc||""):""}; }; // パターンコード：時間を変えた日は、パターンと時間が合わないため、空にする
   if(stt&&!stt.work){ // 休み。半日の休み（AM休＝午前を休む）は、勤務する側だけを出す
-    if(half==="am")return mk(kotRowOf("PM休",c=>c==="常勤"),((["月給","契約"].includes(typeName(s))||f==="kitchen")&&tm&&tm.s&&tm.e)?tm:null,true);
-    if(half==="pm")return mk(kotRowOf("AM休",c=>c==="常勤"),((["月給","契約"].includes(typeName(s))||f==="kitchen")&&tm&&tm.s&&tm.e)?tm:null,true);
+    const tmk0=(tm&&tm.s&&tm.e)?tm:((f==="kitchen"&&!kitIsHourly(s))?kitHalfBase(s,half):(["月給","契約"].includes(typeName(s))?dayBHalf(s,half):null));
+    if(half==="am")return mk(kotRowOf("PM休",c=>c==="常勤"),((["月給","契約"].includes(typeName(s))||f==="kitchen")&&tmk0&&tmk0.s&&tmk0.e)?tmk0:null,true);
+    if(half==="pm")return mk(kotRowOf("AM休",c=>c==="常勤"),((["月給","契約"].includes(typeName(s))||f==="kitchen")&&tmk0&&tmk0.s&&tmk0.e)?tmk0:null,true);
     return null; }
   if(f!=="kitchen"&&(code==="朝"||code==="夕"||code==="朝夕"))return mk(kotRowOf(code,c=>c==="ドライバー"));
   if(f==="day"&&s.job==="drv"&&["日","出"].includes(code)){ const sym=partSymbolOf(s); return sym?mk(kotRowOf(sym,c=>c==="ドライバー")):{err:"ドライバーの勤務時間帯（朝夕・朝のみ・夕のみ）が未設定です"}; } // ドライバー：台帳で選んだ朝夕・朝のみ・夕のみ
@@ -3342,19 +3354,20 @@ function kotTimes(f,s,code,half,tm,shiftTimes){
     const w={s:(tm&&tm.s)||w0.s,e:(tm&&tm.e)||w0.e}, sym=partSymbolOf(staffOfDay(s,tm)), r=sym&&kotRowOf(sym,c=>/^非常勤/.test(c));
     return r?mk(r,w):{st:normHM(w.s),en:normHM(w.e),bs:"",be:""}; }
   if((f!=="kitchen"||kitIsHourly(s))&&isPart&&["日","出"].includes(code))return {err:"非常勤の勤務時間が未設定です"};
-  if(f==="kitchen"&&code==="日")return mk(kotRowOf("日勤A",c=>c==="常勤"),kov("日F")); // 栄養士・厨房の月給・契約の「日」は、全体の日勤A（8:30〜17:30）
+  if(f==="kitchen"&&code==="日"){ if(kitCodeOf("日",s)==="日F9")return mk(kotRowOf("日勤B",c=>c==="常勤")); return mk(kotRowOf("日勤A",c=>c==="常勤"),kov("日F")); } // 栄養士・厨房の月給・契約の「日」は、全体の日勤A（8:30〜17:30）
   if(f==="kitchen"&&["早","遅"].includes(code))return mk(kotRowOf(code,c=>c==="厨房"),kov(code)); // 月給・契約の勤務（設定で変えた時間があれば、その時間）
   if(f==="kitchen"&&["朝","朝日","早1","早2","遅1","遅2","日夜","夜"].includes(code))return mk(kotRowOf(code,c=>c==="厨房"),kov(code));
   if(code==="日"||code==="出")return mk(kotRowOf((s.dayStart==="09:00"&&(f==="home"||f==="nursing"))?"日勤B":"日勤A",c=>c==="常勤") /* 日勤の開始時間を選べるのは、訪問介護と看護だけ。ほかの部署は8:30（日勤A） */);
   if(code==="早"||code==="遅"||code==="夜"){ const mt=(shiftTimes||{})[code]; return mk((code!=="夜"&&(f==="home"||f==="nursing")&&kotRowOf(code+(f==="home"?"介":"看"),c=>c==="常勤"))||kotRowOf(code,c=>c==="常勤"),mt&&mt.s&&mt.e?mt:null); } // 早番・遅番は、訪問介護が「早介・遅介」、看護が「早看・遅看」の行（なければ従来の「早・遅」）
   return {err:`記号「${code}」は、KOT用の時間が決まっていません`}; }
-// KOTの休暇区分の名前（公休・希望休＝「公休」、有休＝「有休」）。半休種別は、KOTに設定がないため出さない
+// KOTの休暇区分の名前（公休・希望休＝「公休」、有休＝「有休」）。半日の休みの半休種別名称は、午前・午後（AM・PM）＋休暇区分名（例：AM有休、PM公休）。KOTの回答：半休種別の設定は不要
 const KOT_LEAVE={off:"公休",paid:"有休"};
 const kotLeaveOf=(code,half)=>{ if(!code||half)return ""; const st=statusByCode(code); if(!st||st.work)return ""; if(isPaidSt(st))return KOT_LEAVE.paid; if(isWishStatus(st)||st.code==="公"||st.code===(closedStatus()||{}).code)return KOT_LEAVE.off; return ""; };
 // 有休の日のパターン：台帳の勤務（時給は勤務の記号、月給・契約は日勤）に合わせた、勤務時間設定一覧の有休の行（時給＝「有B6」など、月給・契約＝「有休」）。なければ null
 function kotPaidRow(f,s){ const t=typeById(s.typeId), hourly=f==="kitchen"?kitIsHourly(s):/時給|非常勤/.test((t&&t.name)||"");
   if(!hourly)return kotRowOf("有休",c=>c===PAID_MO_CAT);
   const sym=partSymbolOf(s); return sym?kotRowOf("有"+sym,c=>c===PAID_HR_CAT):null; }
+const kotHalfOf=(code,half)=>{ if(!code||!half)return ""; const st=statusByCode(code); if(!st||st.work)return ""; return (half==="pm"?"PM":"AM")+(isPaidSt(st)?KOT_LEAVE.paid:KOT_LEAVE.off); }; // 半休種別名称：午前を休む（half=am）→「AM有休」「AM公休」、午後を休む（pm）→「PM有休」「PM公休」
 const kotTm=(v,next)=>{ const m=hmToMin(v); return m==null?"":(next?"翌日 ":"当日 ")+Math.floor(m/60)+":"+String(m%60).padStart(2,"0"); }; // 出勤予定・退勤予定：「当日 8:30」「翌日 7:00」
 const kotBr=v=>{ const m=hmToMin(v); return m==null?"":Math.floor(m/60)+":"+String(m%60).padStart(2,"0"); }; // 休憩：「12:00」
 function kotBuild(ym,sel){
@@ -3380,11 +3393,11 @@ function kotBuild(ym,sel){
         if(x.err){ info.errs.push(`${s.name} ${M}/${d}：${x.err}`); continue; }
         if(!code){ missing=true; continue; }
         const a=hmToMin(x.st), b=hmToMin(x.en), nx=(a!=null&&b!=null&&b<=a);
-        rows.push({d,f,line:[dstr,code,x.pc||"",kotTm(x.st,false),kotTm(x.en,nx),kotBr(x.bs),kotBr(x.be),x.pc||"","",""]}); info.lines++; } // 時間帯区分コードは、パターンコードと同じ（KOTの時間帯区分に、パターンコードと同じコードで登録）
+        rows.push({d,f,line:[dstr,code,x.pc||"",kotTm(x.st,false),kotTm(x.en,nx),kotBr(x.bs),kotBr(x.be),x.pc||"","",kotHalfOf(r[d]||"",half)]}); info.lines++; } // 時間帯区分コードは、パターンコードと同じ（KOTの時間帯区分に、パターンコードと同じコードで登録）
       if(missing)info.noCode.push(s.name); }); }
     finally{ TYPES_OVERRIDE=null; EXP_F=null; } });
   rows.sort((a,b)=>a.d-b.d||ALL_FACILITIES.indexOf(a.f)-ALL_FACILITIES.indexOf(b.f));
-  return {rows:rows.map(x=>x.line),depts,dup}; }
+  return {rows:rows.map(x=>{ const l=x.line.slice(); while(l.length<13)l.push(""); return l; }),depts,dup}; } // KOTの入力レイアウトは13列（最後の3列は、時間単位休暇。いまは空）
 let kotCur=null;
 const kotRealDepts=()=>ALL_FACILITIES.filter(f=>!KOT_EXCLUDE.includes(f)&&f!=="test");
 let kotSel=null; // 書き出す部署（最初は、実際の部署すべて。テスト部署は入れない）
@@ -3399,7 +3412,7 @@ $("#kotMonth").onchange=renderKot;
 $("#kotAll").onclick=()=>{ kotSel=new Set(kotRealDepts()); renderKot(); };
 $("#kotNone").onclick=()=>{ kotSel=new Set(); renderKot(); };
 $("#kotGo").onclick=()=>{ if(!kotCur||!kotCur.rows.length)return; const q=v=>{v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
-  const lines=($("#kotHead").checked?[["#勤務日","従業員コード","パターンコード","出勤予定","退勤予定","休憩開始予定","休憩終了予定","時間帯区分コード","全日休暇","半休種別名称"]]:[]).concat(kotCur.rows);
+  const lines=($("#kotHead").checked?[["#勤務日※","従業員コード※","パターンコード","出勤予定","退勤予定","休憩開始予定","休憩終了予定","時間帯区分コード","全日休暇","半休種別名称","時間単位休暇-休暇区分名称","時間単位休暇-開始時刻","時間単位休暇-終了時刻"]]:[]).concat(kotCur.rows);
   const blob=new Blob(["﻿"+lines.map(l=>l.map(q).join(",")).join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); { const sl=[...(kotSel||[])], real=kotRealDepts(); const suffix=sl.length===1?"_"+FACILITY_NAME[sl[0]]:(sl.length===real.length&&real.every(f=>kotSel.has(f)))?"":"_選択部署"; a.download=`KOT取込用_${$("#kotMonth").value}${suffix}.csv`; } document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
 
 // ---- 管理者：データのバックアップと復元（全部署の保存データを1つのファイルに） ----
