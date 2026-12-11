@@ -2030,7 +2030,7 @@ function renderRoster(){
   const minS=Number(S.minStaff)||0;
   const footRow=(label,min,pred,note,code,fn)=>{
     let r=`<tr><td class="rname">${label}${note&&min?`<span style="font-weight:400;color:var(--ink-soft)">（最低${min}）</span>`:''}</td>`;
-    for(let d=1;d<=nd;d++){let n=0;S.staff.forEach(s=>{if(pred(s)){const e=eff(s.id,d);n+=code?(e.code===code?1:((e.hr&&(code==="日"||code==="出"))?0.5:0)):(fn?fn(s,e):e.w);}});
+    for(let d=1;d<=nd;d++){let n=0;S.staff.forEach(s=>{if(pred(s)){const e=eff(s.id,d);n+=code?((e.code===code||(code==="日"&&(e.code==="出"||(!e.code&&e.work&&(S.rtime[s.id]||{})[d]))))?1:((e.hr&&(code==="日"||code==="出"))?0.5:0)):(fn?fn(s,e):e.w);}});
       const low=min&&used&&!isSetOff(d)&&n<min;
       r+=`<td class="${clsFor(d)} num${low?' low':''}">${n?fmtN(n):''}</td>`;}
     return r+(boxMode?'<td class="pc"></td>'.repeat(pcs.length+1):'')+(sc?'<td class="sumcol sn"></td>'.repeat(nShow):'<td class="sumcol s-work"></td><td class="sumcol s-off"></td>')+'</tr>';
