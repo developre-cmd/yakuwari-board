@@ -1445,7 +1445,7 @@ const baseTimeFor=(s,e)=>isHalfContract(s,e)?(((EXP_F||FSCOPE)==="kitchen"?kitHa
 function timeMark(s,d,e){ const o=(S.rtime[s.id]||{})[d]; if(!o||!e.work||!(hasOwnTime(s)||isHalfContract(s,e)))return"";
   const u=baseTimeFor(s,e), f=t=>t?t.replace(/^0/,""):"";
   const brkChg=(o.by!=null&&o.by!==s.breakYes)||(o.bl!=null&&o.bl!==s.breakLong);
-  const showT=!!o.show&&isHalfContract(s,e); // 「勤務時間を表示」にチェックした半日は、通常の時間でも、時間を表示する
+  const showT=!!o.show&&(hasOwnTime(s)||isHalfContract(s,e)); // 「勤務時間を表示」にチェックした半日は、通常の時間でも、時間を表示する
   if(!showT&&!((o.s&&o.s!==u.s)||(o.e&&o.e!==u.e)||brkChg))return"";
   const st=o.s||u.s, en=o.e||u.e; // 開始〜終了をそろえて表示（変更していない側は通常の時刻）
   const sym=(!showT&&st&&en)?partSymbolOf(staffOfDay(s,o)):null; // 変更後の時間と休憩に合う記号（A6・B7・P4など）。休憩の選択が済んでいないときなどで決まらなければ、時間を出す
@@ -1470,7 +1470,7 @@ function openTimeEdit(sid,day){
   const o0=(S.rtime[sid]||{})[day]||{}; timeEditCtx.brk={by:o0.by!=null?o0.by:(s.breakYes!=null?s.breakYes:null),bl:o0.bl!=null?o0.bl:(s.breakLong!=null?s.breakLong:null)};
   ["te-s","te-e"].forEach(p=>{ ["h","m"].forEach(k=>{ const el=root.querySelector('.'+p+'-'+k), prev=el.onchange; el.onchange=()=>{prev&&prev(); renderTimeBrk();}; }); });
   renderTimeBrk();
-  { const hb=$("#timeEditShowBox"); hb.hidden=!isHalfContract(s,e); $("#timeEditShow").checked=!!o0.show; }
+  { const hb=$("#timeEditShowBox"); hb.hidden=!(hasOwnTime(s)||isHalfContract(s,e)); $("#timeEditShow").checked=!!o0.show; }
   openModal("#timeEditOverlay");
 }
 // 時間変更の休憩の選択（6時間・6.5時間は あり／なし、7時間以上は 45分／1時間）
@@ -1498,7 +1498,7 @@ function commitTimeEdit(clear){
   $("#timeEditErr").textContent="";
   pushUndo();
   if(!S.rtime[sid])S.rtime[sid]={};
-  const showT=!clear&&isHalfContract(s,eh)&&$("#timeEditShow").checked;
+  const showT=!clear&&(hasOwnTime(s)||isHalfContract(s,eh))&&$("#timeEditShow").checked;
   const bk=(timeEditCtx.brk)||{}, by=(bk.by!=null&&bk.by!==s.breakYes)?bk.by:null, bl=(bk.bl!=null&&bk.bl!==s.breakLong)?bk.bl:null; // 休憩の選択が、台帳の設定と違うときだけ保存
   if(clear||((!a&&!b)||(a===(u.s||"")&&b===(u.e||"")))&&by==null&&bl==null&&!showT)delete S.rtime[sid][day]; else { const o={s:a,e:b}; if(by!=null)o.by=by; if(bl!=null)o.bl=bl; if(showT)o.show=true; S.rtime[sid][day]=o; }
   saveRoster();renderRoster();closeModal("#timeEditOverlay");timeEditCtx=null;
