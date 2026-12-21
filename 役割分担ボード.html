@@ -3411,9 +3411,18 @@ $("#btnKotSide").onclick=()=>{ if(ROLE!=="admin")return; $("#kotMonth").value=S.
 $("#kotMonth").onchange=renderKot;
 $("#kotAll").onclick=()=>{ kotSel=new Set(kotRealDepts()); renderKot(); };
 $("#kotNone").onclick=()=>{ kotSel=new Set(); renderKot(); };
+// KOTのCSV取り込みは、Shift-JIS（Windows-31J）。UTF-8（BOM付き）だと、日本語が文字化けし、1行目の「#」も効かない。ブラウザのShift-JIS用の読み込み表を逆にして、文字を変換する
+let SJIS_MAP=null;
+function sjisMap(){ if(SJIS_MAP)return SJIS_MAP; const td=new TextDecoder("shift_jis"), m=new Map();
+  for(let b=0x20;b<=0x7E;b++)m.set(String.fromCharCode(b),[b]);
+  for(let b=0xA1;b<=0xDF;b++)m.set(td.decode(new Uint8Array([b])),[b]);
+  const leads=[]; for(let b=0x81;b<=0x9F;b++)leads.push(b); for(let b=0xE0;b<=0xFC;b++)leads.push(b);
+  for(const l of leads)for(let t=0x40;t<=0xFC;t++){ if(t===0x7F)continue; const c=td.decode(new Uint8Array([l,t])); if(c.length===1&&c!=="\uFFFD"&&!m.has(c))m.set(c,[l,t]); }
+  return SJIS_MAP=m; }
+function toShiftJis(str){ const m=sjisMap(), out=[], bad=new Set(); for(const ch of str){ if(ch==="\r"||ch==="\n"||ch==="\t"){ out.push(ch.charCodeAt(0)); continue; } const v=m.get(ch); if(v)out.push(...v); else { out.push(0x3F); bad.add(ch); } } return {bytes:new Uint8Array(out),bad:[...bad]}; }
 $("#kotGo").onclick=()=>{ if(!kotCur||!kotCur.rows.length)return; const q=v=>{v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
   const lines=($("#kotHead").checked?[["#勤務日※","従業員コード※","パターンコード","出勤予定","退勤予定","休憩開始予定","休憩終了予定","時間帯区分コード","全日休暇","半休種別名称","時間単位休暇-休暇区分名称","時間単位休暇-開始時刻","時間単位休暇-終了時刻"]]:[]).concat(kotCur.rows);
-  const blob=new Blob(["﻿"+lines.map(l=>l.map(q).join(",")).join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); { const sl=[...(kotSel||[])], real=kotRealDepts(); const suffix=sl.length===1?"_"+FACILITY_NAME[sl[0]]:(sl.length===real.length&&real.every(f=>kotSel.has(f)))?"":"_選択部署"; a.download=`KOT取込用_${$("#kotMonth").value}${suffix}.csv`; } document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
+  const enc=toShiftJis(lines.map(l=>l.map(q).join(",")).join("\r\n")+"\r\n"); if(enc.bad.length)toast("Shift-JISにない文字が、?に変わりました："+enc.bad.join(" ")); const blob=new Blob([enc.bytes],{type:"text/csv;charset=shift_jis"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); { const sl=[...(kotSel||[])], real=kotRealDepts(); const suffix=sl.length===1?"_"+FACILITY_NAME[sl[0]]:(sl.length===real.length&&real.every(f=>kotSel.has(f)))?"":"_選択部署"; a.download=`KOT取込用_${$("#kotMonth").value}${suffix}.csv`; } document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
 
 // ---- 管理者：データのバックアップと復元（全部署の保存データを1つのファイルに） ----
 const backupKeys=()=>{ const ks=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(syncable(k))ks.push(k); } return ks.sort(); };
