@@ -1575,11 +1575,11 @@ function staffTarget(s){ const t=typeById(s.typeId); if(isPartTimeType(t)&&typeN
 const canEarlyOf=s=>(s.canEarly===undefined||s.canEarly===null)?!isPartTimeType(typeById(s.typeId)):!!s.canEarly;
 const canLateOf=s=>(s.canLate===undefined||s.canLate===null)?!isPartTimeType(typeById(s.typeId)):!!s.canLate;
 // 勤務の入り方（訪問介護・看護）：早番・遅番・夜勤を、プルダウン1つで選ぶ
-const SHIFT_MODES=[["day","日勤のみ"],["earlyOnly","早番のみ"],["lateOnly","遅番のみ"],["nightOnly","夜勤のみ"],["e","日勤・早番"],["l","日勤・遅番"],["el","日勤・早番・遅番"],["night","日勤・夜勤"],["all","日勤・早番・遅番・夜勤"]];
-function shiftModeOf(s){ if(s.nightOnly)return "nightOnly"; if(s.earlyOnly)return "earlyOnly"; if(s.lateOnly)return "lateOnly";
+const SHIFT_MODES=[["day","日勤のみ"],["earlyOnly","早番のみ"],["lateOnly","遅番のみ"],["ln","遅番・夜勤"],["nightOnly","夜勤のみ"],["e","日勤・早番"],["l","日勤・遅番"],["el","日勤・早番・遅番"],["night","日勤・夜勤"],["all","日勤・早番・遅番・夜勤"]];
+function shiftModeOf(s){ if(s.nightOnly)return "nightOnly"; if(s.earlyOnly)return "earlyOnly"; if(s.lateOnly)return s.canNight?"ln":"lateOnly"; /* 遅番・夜勤：日勤なし。出勤する日は遅番か夜勤 */
   const e=canEarlyOf(s), l=canLateOf(s), n=!!s.canNight; if(n)return (e||l)?"all":"night"; if(e&&!l)return "e"; if(l&&!e)return "l"; return (e||l)?"el":"day"; }
-function applyShiftMode(s,m){ s.earlyOnly=m==="earlyOnly"; s.lateOnly=m==="lateOnly"; s.nightOnly=m==="nightOnly";
-  s.canEarly=["e","el","all","earlyOnly"].includes(m); s.canLate=["l","el","all","lateOnly"].includes(m); s.canNight=["all","night","nightOnly"].includes(m);
+function applyShiftMode(s,m){ s.earlyOnly=m==="earlyOnly"; s.lateOnly=m==="lateOnly"||m==="ln"; s.nightOnly=m==="nightOnly";
+  s.canEarly=["e","el","all","earlyOnly"].includes(m); s.canLate=["l","ln","el","all","lateOnly"].includes(m); s.canNight=["all","ln","night","nightOnly"].includes(m);
   if(!s.canNight)s.nightCount=null; }
 function typeName(s){const t=typeById(s.typeId);return t?t.name:"";}
 // 勤務時間帯（ドライバー等）: s.hours=null→終日 / {am:{s,e}|null, pm:{s,e}|null}
@@ -2150,7 +2150,7 @@ function renderStaffList(){
       </div>`:""}
       ${nightDeptOn()?(()=>{ const m=shiftModeOf(s), st="font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:7px 9px;font-weight:700";
         return `<div class="line2"><div class="fl"><span>勤務の入り方（自動作成で使います）</span>
-          <select class="shift-mode" style="${st}">${SHIFT_MODES.map(([v,l])=>`<option value="${v}"${v===m?" selected":""}>${l}</option>`).join("")}</select></div>${["all","night","nightOnly"].includes(m)?`
+          <select class="shift-mode" style="${st}">${SHIFT_MODES.map(([v,l])=>`<option value="${v}"${v===m?" selected":""}>${l}</option>`).join("")}</select></div>${["all","ln","night","nightOnly"].includes(m)?`
           <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;margin-top:6px">月の夜勤回数
           <input type="number" class="night-cnt" min="0" max="31" placeholder="指定なし" value="${s.nightCount==null?'':s.nightCount}" style="width:84px;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:5px 8px">回</label>`:""}</div>`; })():""}
       ${isDrv?`<div class="line2"><div style="font-size:12px;color:var(--ink-soft)">雇用形態：時給（ドライバーは時給です）</div></div>`:`<div class="line2">
