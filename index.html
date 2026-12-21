@@ -337,6 +337,9 @@
   .rwrap2 .rtable-wrap{flex:1;min-width:0}
   .rtotal{flex:none;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
   .rtotal[hidden]{display:none}
+  .rhead-fix{position:fixed;top:0;z-index:20;overflow:hidden;pointer-events:none;background:var(--surface-2);border:solid var(--line);border-width:0 1px 1px;box-shadow:0 4px 10px rgba(0,0,0,.16)} /* 下にスクロールしても、勤務表の日付・曜日を画面の上に出しておく */
+  .rhead-fix[hidden]{display:none}
+  .rhead-fix table{table-layout:fixed}
   table.roster tr.jobhead td.jobhdr{background:var(--surface-2);font-size:11px;font-weight:700;color:var(--ink-soft);text-align:left;padding:3px 8px;height:22px;position:sticky;left:0}
   table.rtot tr.jobhead td{background:var(--surface-2);height:22px}
   table.rtot{border-collapse:collapse}
@@ -1977,6 +1980,23 @@ function fitKitGuide(){ const g=$("#kitGuide"); if(!g||g.hidden)return; const tw
   const L=tw.getBoundingClientRect().left, R=Math.min(tw.getBoundingClientRect().right,t.getBoundingClientRect().right); // 右端は、月の最後の日の列にそろえる
   g.style.width=Math.max(300,Math.round(R-L))+"px"; g.style.maxWidth="100%"; }
 window.addEventListener("resize",()=>{ if(FSCOPE==="kitchen")fitKitGuide(); });
+// 勤務表の見出し（日付・曜日）の固定：見出しが画面の上に隠れたら、写しを画面の上端に出す（全部署共通。横スクロールにも合わせる。右の合計の別枠も同じ）
+(()=>{
+  const mk=()=>{ const el=document.createElement("div"); el.className="rhead-fix no-print"; el.setAttribute("aria-hidden","true"); el.hidden=true; document.body.appendChild(el); return el; };
+  const wrap=document.querySelector(".rtable-wrap"), tot=$("#rtotal"), T=$("#rosterTable");
+  const parts=[{box:wrap,el:mk()},{box:tot,el:mk()}]; let raf=0;
+  const draw=()=>{ raf=0; parts.forEach(p=>{ const t=p.box.querySelector("table"), th=t&&t.tHead, r=p.box.getBoundingClientRect(), h=th?th.getBoundingClientRect():null;
+    if(!h||!h.height||h.top>=0||r.bottom<h.height*2){ p.el.hidden=true; return; }
+    if(p.src!==th){ p.src=th; p.el.innerHTML=`<table class="${t.className}"></table>`; p.el.firstChild.appendChild(th.cloneNode(true)); }
+    p.el.hidden=false; p.el.style.left=r.left+"px"; p.el.style.width=r.width+"px";
+    const c=p.el.firstChild, from=th.rows[0].cells, to=c.tHead.rows[0].cells; c.style.width=t.getBoundingClientRect().width+"px"; c.tHead.rows[0].style.height=h.height+"px";
+    const ws=[...from].map(x=>x.getBoundingClientRect().width); ws.forEach((w,i)=>{ to[i].style.width=to[i].style.minWidth=w+"px"; });
+    if(from[1]){ const gap=(x,tb)=>x[1].getBoundingClientRect().left-tb.getBoundingClientRect().left, d=gap(from,t)-gap(to,c); if(Math.abs(d)>.1)to[0].style.width=to[0].style.minWidth=ws[0]+d+"px"; } // 氏名の列の色の線の分のずれを直す
+    p.el.scrollLeft=p.box.scrollLeft; }); };
+  const req=()=>{ if(!raf)raf=requestAnimationFrame(draw); };
+  window.addEventListener("scroll",req,{passive:true}); window.addEventListener("resize",req); wrap.addEventListener("scroll",req,{passive:true});
+  new MutationObserver(req).observe(T,{childList:true}); if(window.ResizeObserver){ const ro=new ResizeObserver(req); ro.observe(wrap); ro.observe(T); ro.observe(tot); }
+})();
 function renderRoster(){
   renderOffBadge(); renderPlanBar(); renderKitGuide(); setTimeout(fitKitGuide,0);
   const nd=daysInMonth(S.ym),T=$("#rosterTable");
