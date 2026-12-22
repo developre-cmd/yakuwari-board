@@ -3395,14 +3395,14 @@ const kotBr=v=>{ const m=hmToMin(v); return m==null?"":Math.floor(m/60)+":"+Stri
 function kotBuild(ym,sel){
   const [Y,M]=ym.split("-").map(Number), nd=new Date(Y,M,0).getDate(), rows=[], depts=[], codeCnt={};
   const on=f=>!sel||sel.has(f); // 書き出す部署（チェックした部署）
-  ALL_FACILITIES.filter(f=>!KOT_EXCLUDE.includes(f)&&on(f)).forEach(f=>staffListOf(f).forEach(s=>{const c=(s.kotCode||"").trim(); if(c)codeCnt[c]=(codeCnt[c]||0)+1;}));
+  ALL_FACILITIES.filter(f=>!KOT_EXCLUDE.includes(f)&&on(f)).forEach(f=>staffListOf(f).filter(kotTarget(f)).forEach(s=>{const c=(s.kotCode||"").trim(); if(c)codeCnt[c]=(codeCnt[c]||0)+1;}));
   const dup=Object.keys(codeCnt).filter(c=>codeCnt[c]>1);
   ALL_FACILITIES.filter(f=>!KOT_EXCLUDE.includes(f)).forEach(f=>{
     const info={f,name:FACILITY_NAME[f],on:on(f),plan:false,staff:0,lines:0,noCode:[],errs:[]}; depts.push(info);
     const plan=jget(`yakuwari:${f}:plan:${ym}`,null); if(!plan||!plan.r)return; info.plan=true; if(!info.on)return;
     const types=normTypes(f===FSCOPE?S.types:jget(`yakuwari:${f}:types`,null)), shiftTimes=jget(`yakuwari:${f}:meta`,{}).shiftTimes||DEF_SHIFTTIMES[f]||{};
     TYPES_OVERRIDE=types; EXP_F=f;
-    try{ staffListOf(f).forEach(s=>{
+    try{ staffListOf(f).filter(kotTarget(f)).forEach(s=>{
       const r=plan.r[s.id]; if(!r)return; info.staff++; const code=(s.kotCode||"").trim(); let missing=false;
       for(let d=1;d<=nd;d++){
         const half=((plan.h||{})[s.id]||{})[d]||"", x=kotTimes(f,s,r[d]||"",half,((plan.t||{})[s.id]||{})[d]||null,shiftTimes);
@@ -3421,6 +3421,7 @@ function kotBuild(ym,sel){
   rows.sort((a,b)=>a.d-b.d||ALL_FACILITIES.indexOf(a.f)-ALL_FACILITIES.indexOf(b.f));
   return {rows:rows.map(x=>{ const l=x.line.slice(); while(l.length<13)l.push(""); return l; }),depts,dup}; } // KOTの入力レイアウトは13列（最後の3列は、時間単位休暇。いまは空）
 let kotCur=null;
+const kotTarget=f=>s=>!(f==="day"&&jobIdsOf(s,"day").includes("nurse")); // KOTに書き出さない人：デイサービスの委託看護職員
 const kotRealDepts=()=>ALL_FACILITIES.filter(f=>!KOT_EXCLUDE.includes(f)&&f!=="test");
 let kotSel=null; // 書き出す部署（最初は、実際の部署すべて。テスト部署は入れない）
 function renderKot(){ const ym=$("#kotMonth").value; if(!ym)return; if(!kotSel)kotSel=new Set(kotRealDepts());
