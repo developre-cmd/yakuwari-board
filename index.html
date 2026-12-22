@@ -2081,7 +2081,7 @@ function renderRoster(){
     bodyH+=`<tr><td class="rname" style="border-left:5px solid ${s.color}">${escapeHtml(s.name)}${workTimeLabel(s)}</td>`;
     for(let d=1;d<=nd;d++){const e=eff(s.id,d);work+=e.w;
       if(sc){ if(e.hr){ const kr=sc.findIndex(c=>c.codes.includes(e.code)), kw=sc.findIndex(c=>c.codes.includes("日")||c.codes.includes("出")); if(kr>=0)cnt[kr]+=0.5; if(kw>=0)cnt[kw]+=0.5; }
-        else { const k=sc.findIndex(c=>c.codes.includes(e.code)); if(k>=0)cnt[k]+=1; } }
+        else { let k=sc.findIndex(c=>c.codes.includes(e.code)); if(k<0&&!e.code&&e.work&&(S.rtime[s.id]||{})[d])k=sc.findIndex(c=>c.codes.includes("日")||c.codes.includes("出")); if(k>=0)cnt[k]+=1; } } // 記号は空のまま、時間だけ入れたマスは、日勤として数える
       const tmk=timeMark(s,d,e); // 時間変更した日は、記号（日勤など）を出さず、時間だけを赤で表示
       const hs=e.code&&statusByCode(e.code),hv=(S.rhalf[s.id]||{})[d],shown=(psym&&hs&&hs.work&&!hs.half&&(e.code==="日"||e.code==="出"))?psym:(e.code==="公"?"休":kitDisp(e.code)), /* 公休は「休」と表示。栄養士・厨房の月給・契約の早・遅は、朝日・日夜と表示 */hm=(hs&&hs.half&&hv)?`<span class="hm">${hv==='pm'?'後':'前'}</span>`:'';
       const chg=planDiff(s.id,d);
@@ -3412,7 +3412,7 @@ const kotRowOf=(code,catOk)=>shiftTblLoad().find(r=>r.code===code&&catOk(r.cat||
 const kotSlot=r=>{ const a=normHM(r&&r.bs), b=normHM(r&&r.be); return (a&&b&&Number(r.brk)>0)?[a,b]:["",""]; };
 // 1日分の勤務時間：{st,en,bs,be} ／ 休み・空欄は null ／ 書き出せないものは {err}
 function kotTimes(f,s,code,half,tm,shiftTimes){
-  if(!code)return null;
+  if(!code){ if(tm&&tm.s&&tm.e&&!half)code="日"; else return null; } // 記号は空のまま、時間だけ入れたマス（パートさんなど）は、その時間の勤務として書き出す
   const kov=c=>{ const kt=(shiftTimes||{})[c]; return (f==="kitchen"&&kt&&kt.s&&kt.e)?kt:null; }; // 栄養士・厨房：出勤人数・休業日設定で変えた勤務の時間
   if(code==="応")code="日"; // 応援の日は、KOTでは、所属の部署の通常の1日勤務（日勤）として書き出す。応援先の行は、書き出さない
   const stt=statusByCode(code);
@@ -3487,7 +3487,7 @@ function kotWeekCheck(f,s,ym,plan,rows,dtype,info){
   const ymOf=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}`;
   const plans={}; const planOf=k=>k===ym?plan:(k in plans?plans[k]:(plans[k]=jget(`yakuwari:${f}:plan:${k}`,null)));
   const stateAt=dt=>{ const pl=planOf(ymOf(dt)); if(!pl||!pl.r||!pl.r[s.id])return null; const dd=dt.getDate(), c=pl.r[s.id][dd]||"", h=((pl.h||{})[s.id]||{})[dd]||"";
-    if(!c)return "blank"; return kotLeaveOf(c,h)===KOT_LEAVE.off?"off":"work"; };
+    if(!c){ const tt=((pl.t||{})[s.id]||{})[dd]; return (tt&&tt.s&&tt.e)?"work":"blank"; } return kotLeaveOf(c,h)===KOT_LEAVE.off?"off":"work"; };
   for(let ws=1-new Date(Y,M-1,1).getDay(); ws<=nd; ws+=7){
     const days=[]; for(let i=0;i<7;i++)days.push(new Date(Y,M-1,ws+i));
     const st=days.map(stateAt), first=st.indexOf("off");
