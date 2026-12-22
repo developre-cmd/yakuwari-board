@@ -339,6 +339,31 @@
   .rtotal[hidden]{display:none}
   .rhead-fix{position:fixed;top:0;z-index:20;overflow:hidden;pointer-events:none;background:var(--surface-2);border:solid var(--line);border-width:0 1px 1px;box-shadow:0 4px 10px rgba(0,0,0,.16)} /* 下にスクロールしても、勤務表の日付・曜日を画面の上に出しておく */
   .rhead-fix[hidden]{display:none}
+  /* カレンダー（日付・対象月の選択）：ブラウザの標準のカレンダーの代わりに出す。下は「今月」「次月」（「削除」はなし） */
+  .cal-wrap{position:relative;display:inline-block}
+  .cal-wrap>input{width:100%}
+  .cal-hit{position:absolute;inset:0;background:transparent;border:0;padding:0;margin:0;cursor:pointer;border-radius:8px}
+  .cal-hit:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .cal-pop{position:fixed;z-index:70;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);padding:10px;width:252px;font-size:13px}
+  .cal-pop[hidden]{display:none}
+  .cal-pop .cal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .cal-pop .cal-hd b{font-size:14px}
+  .cal-pop button{font:inherit;color:inherit;background:transparent;border:0;border-radius:8px;cursor:pointer}
+  .cal-pop .cal-nav{width:30px;height:30px;font-size:16px}
+  .cal-pop button:hover{background:var(--surface-2)}
+  .cal-pop button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .cal-pop .cal-grid{display:grid;gap:2px}
+  .cal-pop .cal-grid.d{grid-template-columns:repeat(7,1fr)}
+  .cal-pop .cal-grid.m{grid-template-columns:repeat(4,1fr)}
+  .cal-pop .cal-dow{text-align:center;font-size:11px;color:var(--ink-soft);padding:2px 0}
+  .cal-pop .cal-dow.su,.cal-pop .cal-c.su{color:var(--alert)}
+  .cal-pop .cal-dow.sa,.cal-pop .cal-c.sa{color:#4A7FB5}
+  .cal-pop .cal-c{height:30px;font-variant-numeric:tabular-nums}
+  .cal-pop .cal-grid.m .cal-c{height:38px}
+  .cal-pop .cal-c.now{box-shadow:inset 0 0 0 1px var(--accent)}
+  .cal-pop .cal-c.sel,.cal-pop .cal-c.sel:hover{background:var(--accent);color:#fff}
+  .cal-pop .cal-ft{display:flex;justify-content:space-between;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+  .cal-pop .cal-ft button{color:var(--accent-ink);font-weight:700;padding:5px 12px}
   .rhead-fix table{table-layout:fixed}
   table.roster tr.jobhead td.jobhdr{background:var(--surface-2);font-size:11px;font-weight:700;color:var(--ink-soft);text-align:left;padding:3px 8px;height:22px;position:sticky;left:0}
   table.rtot tr.jobhead td{background:var(--surface-2);height:22px}
@@ -1981,6 +2006,36 @@ function fitKitGuide(){ const g=$("#kitGuide"); if(!g||g.hidden)return; const tw
   g.style.width=Math.max(300,Math.round(R-L))+"px"; g.style.maxWidth="100%"; }
 window.addEventListener("resize",()=>{ if(FSCOPE==="kitchen")fitKitGuide(); });
 // 勤務表の見出し（日付・曜日）の固定：見出しが画面の上に隠れたら、写しを画面の上端に出す（全部署共通。横スクロールにも合わせる。右の合計の別枠も同じ）
+// カレンダー：日付（#date）・対象月（#month・#kotMonth）を押すと開く。下の「今月」「次月」で、すぐに選べる
+(()=>{
+  const pop=document.createElement("div"); pop.className="cal-pop no-print"; pop.hidden=true; pop.setAttribute("role","dialog"); document.body.appendChild(pop);
+  let cur=null, vy=0, vm=0; const p2=n=>String(n).padStart(2,"0"), today=()=>new Date();
+  const set=v=>{ const el=cur; close(); if(!el||el.value===v)return; el.value=v; el.dispatchEvent(new Event("input",{bubbles:true})); el.dispatchEvent(new Event("change",{bubbles:true})); };
+  const close=()=>{ if(pop.hidden)return; pop.hidden=true; const el=cur; cur=null; if(el&&el._calHit)el._calHit.focus({preventScroll:true}); };
+  const draw=()=>{ const isM=cur.type==="month", t=today(), v=cur.value;
+    let h=`<div class="cal-hd"><button type="button" class="cal-nav" data-nav="-1" aria-label="${isM?"前の年":"前の月"}">‹</button><b>${isM?vy+"年":vy+"年"+vm+"月"}</b><button type="button" class="cal-nav" data-nav="1" aria-label="${isM?"次の年":"次の月"}">›</button></div>`;
+    if(isM){ h+='<div class="cal-grid m">'; for(let m=1;m<=12;m++){ const k=vy+"-"+p2(m); h+=`<button type="button" class="cal-c${k===v?" sel":""}${(vy===t.getFullYear()&&m===t.getMonth()+1)?" now":""}" data-v="${k}">${m}月</button>`; } h+='</div>'; }
+    else { h+='<div class="cal-grid d">'+["日","月","火","水","木","金","土"].map((x,i)=>`<div class="cal-dow${i===0?" su":i===6?" sa":""}">${x}</div>`).join("");
+      const f=new Date(vy,vm-1,1).getDay(), n=new Date(vy,vm,0).getDate(); h+='<div></div>'.repeat(f);
+      for(let d=1;d<=n;d++){ const k=`${vy}-${p2(vm)}-${p2(d)}`, w=(f+d-1)%7, hol=typeof jpHoliday==="function"&&jpHoliday(vy+"-"+p2(vm),d); h+=`<button type="button" class="cal-c${(w===0||hol)?" su":w===6?" sa":""}${k===v?" sel":""}${(vy===t.getFullYear()&&vm===t.getMonth()+1&&d===t.getDate())?" now":""}" data-v="${k}"${hol?` title="${escapeHtml(hol)}"`:""}>${d}</button>`; } h+='</div>'; }
+    h+='<div class="cal-ft"><button type="button" data-q="0">今月</button><button type="button" data-q="1">次月</button></div>';
+    pop.innerHTML=h; };
+  const place=()=>{ const r=cur._calHit.getBoundingClientRect(), w=pop.offsetWidth, hh=pop.offsetHeight; let x=Math.min(r.left,innerWidth-w-8), y=r.bottom+4; if(y+hh>innerHeight-8&&r.top-hh-4>8)y=r.top-hh-4; pop.style.left=Math.max(8,x)+"px"; pop.style.top=Math.max(8,y)+"px"; };
+  const open=el=>{ if(cur===el){ close(); return; } cur=el; const t=today(), v=el.value; if(el.type==="month"){ vy=Number((v||"").slice(0,4))||t.getFullYear(); vm=1; } else { const m=/^(\d{4})-(\d{2})/.exec(v||""); vy=m?+m[1]:t.getFullYear(); vm=m?+m[2]:t.getMonth()+1; }
+    draw(); pop.hidden=false; place(); const f=pop.querySelector(".cal-c.sel")||pop.querySelector(".cal-c.now")||pop.querySelector(".cal-c"); if(f)f.focus({preventScroll:true}); };
+  pop.addEventListener("click",ev=>{ const b=ev.target.closest("button"); if(!b||!cur)return; ev.stopPropagation();
+    if(b.dataset.nav){ const n=+b.dataset.nav; if(cur.type==="month")vy+=n; else { vm+=n; if(vm<1){vm=12;vy--;} if(vm>12){vm=1;vy++;} } draw(); place(); return; }
+    if(b.dataset.v){ set(b.dataset.v); return; }
+    if(b.dataset.q!=null){ const t=today(), q=+b.dataset.q, d=new Date(t.getFullYear(),t.getMonth()+q,1), ym=d.getFullYear()+"-"+p2(d.getMonth()+1);
+      if(cur.type==="month"){ set(ym); return; }
+      if(q===0){ set(ym+"-"+p2(t.getDate())); return; } // 日付：「今月」は今日を選ぶ
+      vy=d.getFullYear(); vm=d.getMonth()+1; draw(); place(); } }); // 日付：「次月」は、次の月のカレンダーを出す（日を選ぶ）
+  document.addEventListener("mousedown",ev=>{ if(!pop.hidden&&!pop.contains(ev.target)&&!(cur&&cur._calHit===ev.target))close(); },true);
+  document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!pop.hidden){ ev.stopPropagation(); close(); } },true);
+  window.addEventListener("resize",close); window.addEventListener("scroll",()=>{ if(!pop.hidden&&cur)place(); },{passive:true});
+  ["#date","#month","#kotMonth"].forEach(sel=>{ const el=$(sel); if(!el)return; const w=document.createElement("span"); w.className="cal-wrap"; el.parentNode.insertBefore(w,el); w.appendChild(el);
+    const b=document.createElement("button"); b.type="button"; b.className="cal-hit"; b.setAttribute("aria-label",(el.type==="month"?"対象月":"日付")+"を選ぶ"); b.onclick=()=>open(el); w.appendChild(b); el._calHit=b; el.tabIndex=-1; }); // ブラウザ標準のカレンダー（「削除」付き）は開かないよう、入力欄の上に透明のボタンを重ねる
+})();
 (()=>{
   const mk=()=>{ const el=document.createElement("div"); el.className="rhead-fix no-print"; el.setAttribute("aria-hidden","true"); el.hidden=true; document.body.appendChild(el); return el; };
   const wrap=document.querySelector(".rtable-wrap"), tot=$("#rtotal"), T=$("#rosterTable");
