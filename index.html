@@ -1074,7 +1074,7 @@ const K={
   theme:"yakuwari:theme" // 表示テーマも施設共通
 };
 const FACILITY_NAME={day:"デイサービス",home:"訪問介護",office:"本部・事務",nursing:"看護",kitchen:"栄養士・厨房",rehab:"リハビリ",kyotaku:"居宅支援事業所",support:"サポート",test:"テスト部署"};
-const BOARD_FACILITIES=["day","home"]; // 役割分担ボードを使う部署（それ以外は勤務表のみ）
+const BOARD_FACILITIES=["home"]; // 役割分担ボードを使う部署（それ以外は勤務表のみ）。デイサービスは使わない（以前のデータは消さずに残す）
 const ALL_FACILITIES=["day","home","office","nursing","kitchen","rehab","kyotaku","support","test"]; // test＝テスト部署（動作確認用。KOT用CSVの書き出しでは、初期状態で対象に入れない）
 
 /* ---------- defaults ---------- */
@@ -2531,6 +2531,7 @@ function applySidebar(c){ const sb=$("#sidebar"); if(!sb)return; sb.classList.to
   $("#sideToggle").onclick=()=>{ const c=!$("#sidebar").classList.contains("collapsed"); applySidebar(c); try{localStorage.setItem("ui:sidebar",c?"collapsed":"open");}catch(e){} setTimeout(()=>{if(S.tab==="roster")renderRoster();},0); };
 })();
 function setTab(tab){
+  if(tab==="board"&&!BOARD_FACILITIES.includes(FSCOPE))tab="roster"; // 役割分担ボードを使わない部署では開かない
   S.tab=tab;
   $("#tabBoard").setAttribute('aria-selected',tab==="board");
   $("#tabRoster").setAttribute('aria-selected',tab==="roster");
@@ -3134,7 +3135,7 @@ function updateFacilityUI(){
     $("#facBadge").textContent=FACILITY_ICON[FSCOPE]+" "+FACILITY_NAME[FSCOPE];
   }
   $("#grpAccess").hidden=!isAdmin;
-  // 役割分担ボードを使わない部署（本部・事務、看護、栄養士・厨房）は勤務表のみ
+  // 役割分担ボードを使わない部署（デイサービス、本部・事務、看護、栄養士・厨房など）は勤務表のみ
   const usesBoard=BOARD_FACILITIES.includes(FSCOPE);
   $("#tabBoard").hidden=!usesBoard;
   $$(".settings-group[data-board-only]").forEach(g=>g.hidden=!usesBoard);
