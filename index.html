@@ -3381,7 +3381,8 @@ function kotTimes(f,s,code,half,tm,shiftTimes){
   if(code==="早"||code==="遅"||code==="夜"){ const mt=(shiftTimes||{})[code]; return mk((code!=="夜"&&(f==="home"||f==="nursing")&&kotRowOf(code+(f==="home"?"介":"看"),c=>c==="常勤"))||kotRowOf(code,c=>c==="常勤"),mt&&mt.s&&mt.e?mt:null); } // 早番・遅番は、訪問介護が「早介・遅介」、看護が「早看・遅看」の行（なければ従来の「早・遅」）
   return {err:`記号「${code}」は、KOT用の時間が決まっていません`}; }
 // KOTの休暇区分の名前（公休・希望休＝「公休」、有休＝「有休」）。半日の休みの半休種別名称は、午前・午後（AM・PM）＋休暇区分名（例：AM有休、PM公休）。KOTの回答：半休種別の設定は不要
-const KOT_LEAVE={off:"公休",paid:"有休"};
+const KOT_ZONE=false; // 時間帯区分コードを書き出すか。KOT側に時間帯区分が未登録だと取り込みエラーになるため、いまは空で出す
+  const KOT_LEAVE={off:"公休",paid:"有休"};
 const kotLeaveOf=(code,half)=>{ if(!code||half)return ""; const st=statusByCode(code); if(!st||st.work)return ""; if(isPaidSt(st))return KOT_LEAVE.paid; if(isWishStatus(st)||st.code==="公"||st.code===(closedStatus()||{}).code)return KOT_LEAVE.off; return ""; };
 // 有休の日のパターン：台帳の勤務（時給は勤務の記号、月給・契約は日勤）に合わせた、勤務時間設定一覧の有休の行（時給＝「有B6」など、月給・契約＝「有休」）。なければ null
 function kotPaidRow(f,s){ const t=typeById(s.typeId), hourly=f==="kitchen"?kitIsHourly(s):/時給|非常勤/.test((t&&t.name)||"");
@@ -3408,12 +3409,12 @@ function kotBuild(ym,sel){
         if(!x){ const lv=kotLeaveOf(r[d]||"",half); if(!lv)continue; if(!code){ missing=true; continue; } // 1日休み：公休・希望休・有休は、予定の時間を空にして、全日休暇の名前だけを出す
           const pr=(lv===KOT_LEAVE.paid&&!half)?kotPaidRow(f,s):null, pn=pr?(pr.pc||""):"";
           if(lv===KOT_LEAVE.paid&&!pr)info.errs.push(`${s.name} ${M}/${d}：有休のパターンが、勤務時間設定一覧にありません（台帳の勤務時間・休憩を確認）`);
-          if(pr){ const a=hmToMin(pr.s), b=hmToMin(pr.e), nx=(a!=null&&b!=null&&b<=a), [bs,be]=kotSlot(pr); rows.push({d,f,line:[dstr,code,pn,kotTm(normHM(pr.s),false),kotTm(normHM(pr.e),nx),kotBr(bs),kotBr(be),pn,lv,""]}); }
+          if(pr){ const a=hmToMin(pr.s), b=hmToMin(pr.e), nx=(a!=null&&b!=null&&b<=a), [bs,be]=kotSlot(pr); rows.push({d,f,line:[dstr,code,pn,kotTm(normHM(pr.s),false),kotTm(normHM(pr.e),nx),kotBr(bs),kotBr(be),KOT_ZONE?pn:"",lv,""]}); }
           else rows.push({d,f,line:[dstr,code,"","","","","","",lv,""]}); info.lines++; continue; }
         if(x.err){ info.errs.push(`${s.name} ${M}/${d}：${x.err}`); continue; }
         if(!code){ missing=true; continue; }
         const a=hmToMin(x.st), b=hmToMin(x.en), nx=(a!=null&&b!=null&&b<=a);
-        rows.push({d,f,line:[dstr,code,x.pc||"",kotTm(x.st,false),kotTm(x.en,nx),kotBr(x.bs),kotBr(x.be),x.pc||"","",kotHalfOf(r[d]||"",half)]}); info.lines++; } // 時間帯区分コードは、パターンコードと同じ（KOTの時間帯区分に、パターンコードと同じコードで登録）
+        rows.push({d,f,line:[dstr,code,x.pc||"",kotTm(x.st,false),kotTm(x.en,nx),kotBr(x.bs),kotBr(x.be),KOT_ZONE?(x.pc||""):"","",kotHalfOf(r[d]||"",half)]}); info.lines++; } // 時間帯区分コードは、パターンコードと同じ（KOTの時間帯区分に、パターンコードと同じコードで登録）
       if(missing)info.noCode.push(s.name); }); }
     finally{ TYPES_OVERRIDE=null; EXP_F=null; } });
   rows.sort((a,b)=>a.d-b.d||ALL_FACILITIES.indexOf(a.f)-ALL_FACILITIES.indexOf(b.f));
