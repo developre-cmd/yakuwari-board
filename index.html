@@ -846,7 +846,7 @@
       <div style="margin-top:6px;display:flex;gap:8px"><button class="btn sm" id="kotAll" type="button">実際の部署すべて</button><button class="btn sm" id="kotNone" type="button">すべて外す</button></div></div>
     <div style="overflow-x:auto"><table id="kotTable" style="border-collapse:collapse;font-size:13px;width:100%"></table></div>
     <div id="kotNotes" style="font-size:12.5px;margin-top:10px"></div>
-    <p style="font-size:12px;color:var(--ink-soft);margin-top:10px">各部署が「予定として確定」した内容を書き出します（確定していない部署は出ません）。列の並びは、KOTの入力レイアウトに、勤務日種別を足した14列です（#勤務日※・従業員コード※・パターンコード・出勤予定・退勤予定・休憩開始予定・休憩終了予定・時間帯区分コード・勤務日種別・全日休暇・半休種別名称・時間単位休暇-休暇区分名称・時間単位休暇-開始時刻・時間単位休暇-終了時刻）。時間単位休暇の3列は、いまは空です。勤務日種別は、公休・希望休・有休の日は「法定外休日」、勤務の日は空です。公休・希望休の日は全日休暇「公休」、有休の日は「有休」の行になります（時間は空）。半日の休みは、勤務する側の時間を書き出し、半休種別名称に、午前・午後と休暇区分名を書きます（例：AM有休、PM公休）。時間帯区分コードは、パターンコードと同じコードを出します（休みの日は空）。</p>
+    <p style="font-size:12px;color:var(--ink-soft);margin-top:10px">各部署が「予定として確定」した内容を書き出します（確定していない部署は出ません）。列の並びは、KOTの入力レイアウトと同じ13列です（#勤務日※・従業員コード※・パターンコード・出勤予定・退勤予定・休憩開始予定・休憩終了予定・時間帯区分コード・全日休暇・半休種別名称・時間単位休暇-休暇区分名称・時間単位休暇-開始時刻・時間単位休暇-終了時刻）。時間単位休暇の3列は、いまは空です。公休・希望休の日は全日休暇「公休」、有休の日は「有休」の行になります（時間は空）。半日の休みは、勤務する側の時間を書き出し、半休種別名称に、午前・午後と休暇区分名を書きます（例：AM有休、PM公休）。時間帯区分コードは、パターンコードと同じコードを出します（休みの日は空）。</p>
   </div>
   <div class="modal-foot"><button class="btn" id="kotGo">CSVを書き出す</button><button class="btn primary" data-close>閉じる</button></div>
 </div></div>
@@ -3382,7 +3382,6 @@ function kotTimes(f,s,code,half,tm,shiftTimes){
   return {err:`記号「${code}」は、KOT用の時間が決まっていません`}; }
 // KOTの休暇区分の名前（公休・希望休＝「公休」、有休＝「有休」）。半日の休みの半休種別名称は、午前・午後（AM・PM）＋休暇区分名（例：AM有休、PM公休）。KOTの回答：半休種別の設定は不要
 const KOT_PAIDPAT=false; // 有休の行にパターンコードと時間を書き出すか。KOTにYのコードが未登録だと取り込みエラーになるため、いまは空（全日休暇「有休」だけ）
-  const KOT_DAYTYPE_POS=8, KOT_DAYTYPE_OFF="法定外休日"; // 勤務日種別の列（0から数えて8番目＝「時間帯区分コード」の次）。全日休暇の行（公休・希望休・有休）は「法定外休日」、勤務の行は空。位置はKOTのレイアウトに合わせて変える
   const KOT_ZONE=false; // 時間帯区分コードを書き出すか。KOT側に時間帯区分が未登録だと取り込みエラーになるため、いまは空で出す
   const KOT_LEAVE={off:"公休",paid:"有休"};
 const kotLeaveOf=(code,half)=>{ if(!code||half)return ""; const st=statusByCode(code); if(!st||st.work)return ""; if(isPaidSt(st))return KOT_LEAVE.paid; if(isWishStatus(st)||st.code==="公"||st.code===(closedStatus()||{}).code)return KOT_LEAVE.off; return ""; };
@@ -3420,7 +3419,7 @@ function kotBuild(ym,sel){
       if(missing)info.noCode.push(s.name); }); }
     finally{ TYPES_OVERRIDE=null; EXP_F=null; } });
   rows.sort((a,b)=>a.d-b.d||ALL_FACILITIES.indexOf(a.f)-ALL_FACILITIES.indexOf(b.f));
-  return {rows:rows.map(x=>{ const l=x.line.slice(); while(l.length<13)l.push(""); l.splice(KOT_DAYTYPE_POS,0,l[8]?KOT_DAYTYPE_OFF:""); return l; }),depts,dup}; } // KOTの入力レイアウトは13列（最後の3列は、時間単位休暇。いまは空）
+  return {rows:rows.map(x=>{ const l=x.line.slice(); while(l.length<13)l.push(""); return l; }),depts,dup}; } // KOTの入力レイアウトは13列（最後の3列は、時間単位休暇。いまは空）
 let kotCur=null;
 const kotTarget=f=>s=>!(f==="day"&&jobIdsOf(s,"day").includes("nurse")); // KOTに書き出さない人：デイサービスの委託看護職員
 const kotRealDepts=()=>ALL_FACILITIES.filter(f=>!KOT_EXCLUDE.includes(f)&&f!=="test");
@@ -3445,7 +3444,7 @@ function sjisMap(){ if(SJIS_MAP)return SJIS_MAP; const td=new TextDecoder("shift
   return SJIS_MAP=m; }
 function toShiftJis(str){ const m=sjisMap(), out=[], bad=new Set(); for(const ch of str){ if(ch==="\r"||ch==="\n"||ch==="\t"){ out.push(ch.charCodeAt(0)); continue; } const v=m.get(ch); if(v)out.push(...v); else { out.push(0x3F); bad.add(ch); } } return {bytes:new Uint8Array(out),bad:[...bad]}; }
 $("#kotGo").onclick=()=>{ if(!kotCur||!kotCur.rows.length)return; const q=v=>{v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
-  const lines=($("#kotHead").checked?[["#勤務日※","従業員コード※","パターンコード","出勤予定","退勤予定","休憩開始予定","休憩終了予定","時間帯区分コード","勤務日種別","全日休暇","半休種別名称","時間単位休暇-休暇区分名称","時間単位休暇-開始時刻","時間単位休暇-終了時刻"]]:[]).concat(kotCur.rows);
+  const lines=($("#kotHead").checked?[["#勤務日※","従業員コード※","パターンコード","出勤予定","退勤予定","休憩開始予定","休憩終了予定","時間帯区分コード","全日休暇","半休種別名称","時間単位休暇-休暇区分名称","時間単位休暇-開始時刻","時間単位休暇-終了時刻"]]:[]).concat(kotCur.rows);
   const enc=toShiftJis(lines.map(l=>l.map(q).join(",")).join("\r\n")+"\r\n"); if(enc.bad.length)toast("Shift-JISにない文字が、?に変わりました："+enc.bad.join(" ")); const blob=new Blob([enc.bytes],{type:"text/csv;charset=shift_jis"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); { const sl=[...(kotSel||[])], real=kotRealDepts(); const suffix=sl.length===1?"_"+FACILITY_NAME[sl[0]]:(sl.length===real.length&&real.every(f=>kotSel.has(f)))?"":"_選択部署"; a.download=`KOT取込用_${$("#kotMonth").value}${suffix}.csv`; } document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
 
 // ---- 管理者：データのバックアップと復元（全部署の保存データを1つのファイルに） ----
