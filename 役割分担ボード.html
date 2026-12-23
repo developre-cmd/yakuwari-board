@@ -102,6 +102,8 @@
   .sync-status[data-state="error"]{color:var(--alert)}
   .sync-status[data-state="busy"]{color:var(--accent-ink)}
   #allDeptPrint{display:none}
+  .print-ym{display:none}
+  .print-all-head{display:none}
   .print-dept{margin-bottom:24px}
   .print-dept h2{font-size:16px;margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid #333;font-family:inherit}
 
@@ -506,6 +508,8 @@
     .app{max-width:none;padding:0}
     .toolbar,.no-print,.tabs,.staff-chip .rm,.hint,.brushbar,.panel.no-print-panel,.toast{display:none!important}
     header.top{box-shadow:none;border:none;padding:0 0 5px;margin-bottom:6px;border-bottom:2px solid #333}
+    .print-ym:not([hidden]){display:inline-block;font-size:16px;font-weight:800;color:#000;margin-top:2px;padding:1px 10px;border:2px solid #333;border-radius:4px}
+    #brandSub{font-size:14px;font-weight:700;color:#000}
     .panel{box-shadow:none;border:1px solid #999;margin-bottom:8px}
     .panel-head{background:#f0f0f0}
     .board-wrap,.rtable-wrap{overflow:visible;box-shadow:none;border:1px solid #999}
@@ -556,6 +560,8 @@
     body.print-all-mode .print-page.pg-3{--ps:1.5}
     body.print-all-mode .print-page.pg-4{--ps:1.3}
     body.print-all-mode .print-dept{margin-bottom:0;break-inside:avoid}
+    body.print-all-mode .print-all-head{display:flex;justify-content:space-between;align-items:baseline;font-size:calc(10px*var(--ps,1));font-weight:800;border-bottom:2px solid #333;padding-bottom:2px}
+    body.print-all-mode .print-all-head .ym{font-size:calc(12px*var(--ps,1));border:2px solid #333;border-radius:4px;padding:0 8px}
     body.print-all-mode .print-dept h2{font-size:calc(11px*var(--ps,1));margin:0 0 3px;padding-bottom:3px;border-bottom-width:1px}
     body.print-all-mode table.roster thead th{font-size:calc(6.5px*var(--ps,1));padding:1px}
     body.print-all-mode table.roster th.dcol{min-width:0;width:auto}
@@ -631,6 +637,7 @@
           <div class="mark">🗓️</div>
           <div>
             <div class="sub" id="brandSub">デイサービス 1日の役割分担表</div>
+            <div class="print-ym" id="printYm" hidden></div>
           </div>
         </div>
       </header>
@@ -2053,6 +2060,7 @@ window.addEventListener("resize",()=>{ if(FSCOPE==="kitchen")fitKitGuide(); });
   new MutationObserver(req).observe(T,{childList:true}); if(window.ResizeObserver){ const ro=new ResizeObserver(req); ro.observe(wrap); ro.observe(T); ro.observe(tot); }
 })();
 function renderRoster(){
+  { const pe=$("#printYm"); if(pe&&S.ym){ const [py,pm]=S.ym.split("-").map(Number); pe.textContent=`${py}年${pm}月分`; } } // 印刷時に、何月の勤務表かを表示
   renderOffBadge(); renderPlanBar(); renderKitGuide(); setTimeout(fitKitGuide,0);
   const nd=daysInMonth(S.ym),T=$("#rosterTable");
   const used=rmonthUsed(), md=memMd();
@@ -2538,6 +2546,7 @@ function setTab(tab){
   $("#tabSettings").setAttribute('aria-selected',tab==="settings");
   $("#viewBoard").hidden=tab!=="board";$("#viewRoster").hidden=tab!=="roster";$("#viewSettings").hidden=tab!=="settings";
   const fn=FACILITY_NAME[FSCOPE]||"";
+  $("#printYm").hidden=tab!=="roster";
   $("#brandSub").textContent=tab==="board"?`${fn} 1日の役割分担表`:tab==="roster"?`${fn} 月間勤務表`:`${fn} 設定`;
   if(tab==="board"){loadDay(S.date);renderBoardAll();}
   else if(tab==="roster"){renderBrushes();renderRoster();}
@@ -2936,9 +2945,10 @@ async function printAllDepartments(){
     const bySc={}; sections.forEach(x=>{bySc[x.scope]=x;});
     const used=new Set(); const pages=PRINT_PAGES.map(g=>g.filter(sc=>{if(!bySc[sc])return false;used.add(sc);return true;}).map(sc=>bySc[sc])).filter(g=>g.length);
     const rest=sections.filter(x=>!used.has(x.scope)); if(rest.length)pages.push(rest);
-    $("#allDeptPrint").innerHTML=pages.map(g=>`<div class="print-page pg-${Math.min(g.length,4)}">`+g.map(s=>`
+    const [pyy,pmm]=origYm.split("-").map(Number), ymTxt=`${pyy}年${pmm}月分`;
+    $("#allDeptPrint").innerHTML=pages.map((g,pi)=>`<div class="print-page pg-${Math.min(g.length,4)}">${pi===0?`<div class="print-all-head"><span>全部署 月間勤務表</span><span class="ym">${ymTxt}</span></div>`:""}`+g.map(s=>`
       <div class="print-dept">
-        <h2>${escapeHtml(s.label)}　（${origYm.replace("-","年")}月）</h2>
+        <h2>${escapeHtml(s.label)}</h2>
         ${s.tableHTML}
       </div>`).join("")+`</div>`).join("");
     document.body.classList.add('print-all-mode');
