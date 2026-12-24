@@ -878,7 +878,7 @@
       <div style="margin-top:6px;display:flex;gap:8px"><button class="btn sm" id="kotAll" type="button">実際の部署すべて</button><button class="btn sm" id="kotNone" type="button">すべて外す</button></div></div>
     <div style="overflow-x:auto"><table id="kotTable" style="border-collapse:collapse;font-size:13px;width:100%"></table></div>
     <div id="kotNotes" style="font-size:12.5px;margin-top:10px"></div>
-    <p style="font-size:12px;color:var(--ink-soft);margin-top:10px">各部署が「予定として確定」した内容を書き出します（確定していない部署は出ません）。列の並びは、KOTの入力レイアウトに、勤務日種別コードを足した14列です（#勤務日※・従業員コード※・パターンコード・出勤予定・退勤予定・休憩開始予定・休憩終了予定・時間帯区分コード・全日休暇・半休種別名称・時間単位休暇-休暇区分名称・時間単位休暇-開始時刻・時間単位休暇-終了時刻・勤務日種別コード）。時間単位休暇の3列は、いまは空です。勤務日種別コードは、出勤の日と有休は「1」（平日）、公休・希望休は「3」（法定外休日）です。ただし1人につき1週間（日曜〜土曜）に1日だけ「2」（法定休日）にします（日曜が公休・希望休なら日曜、そうでなければ、その週で最初の公休・希望休）。月をまたぐ週は、前の月・次の月のシフトも見て、1週間で決めます。公休・希望休の日は全日休暇「公休」、有休の日は「有休」の行になります（時間は空）。半日の休みは、勤務する側の時間を書き出し、月給・契約は1日の基本パターン（日勤A・日勤B）のコードと時間、全日休暇に「有休」「公休」、半休種別名称に「AM休」（午前を休む）・「PM休」（午後を休む）を書きます。時間帯区分コードは、パターンコードと同じコードを出します（休みの日は空）。</p>
+    <p style="font-size:12px;color:var(--ink-soft);margin-top:10px">各部署が「予定として確定」した内容を書き出します（確定していない部署は出ません）。列の並びは、KOTの入力レイアウトに、勤務日種別コードを足した14列です（#勤務日※・従業員コード※・パターンコード・出勤予定・退勤予定・休憩開始予定・休憩終了予定・時間帯区分コード・全日休暇・半休種別名称・時間単位休暇-休暇区分名称・時間単位休暇-開始時刻・時間単位休暇-終了時刻・勤務日種別コード）。時間単位休暇の3列は、いまは空です。勤務日種別コードは、出勤の日と有休は「1」（平日）、公休・希望休は「3」（法定外休日）です。ただし1人につき1週間（日曜〜土曜）に1日だけ「2」（法定休日）にします（日曜が公休・希望休なら日曜、そうでなければ、その週で最初の公休・希望休）。月をまたぐ週は、前の月・次の月のシフトも見て、1週間で決めます。公休・希望休の日は全日休暇「公休」、有休の日は「有休」の行になります（時間は空）。半日の休みは、勤務する側の時間を書き出し、月給・契約は1日の基本パターン（日勤A・日勤B）のコードと時間、全日休暇に「有休」「公休」、半休種別名称に、午前・午後と休暇区分名を書きます（例：AM有休、PM公休）。時間帯区分コードは、パターンコードと同じコードを出します（休みの日は空）。</p>
   </div>
   <div class="modal-foot"><button class="btn" id="kotGo">CSVを書き出す</button><button class="btn primary" data-close>閉じる</button></div>
 </div></div>
@@ -3467,7 +3467,7 @@ function kotPaidBase(f,s){
   const sym=partSymbolOf(s), r=sym&&kotRowOf(sym,c=>/^非常勤/.test(c));
   if(r&&r.pc&&normHM(r.s)===normHM(w0.s)&&normHM(r.e)===normHM(w0.e))return out(r);
   const [bs,be]=r?kotSlot(r):["",""]; return {st:normHM(w0.s),en:normHM(w0.e),bs,be,pc:""}; } // 一覧に合うパターンがない時間：台帳の勤務時間だけを書き出す（パターンコードは空。一覧とKOTにパターンを登録すれば、コードも入る）
-const kotHalfOf=(code,half)=>{ if(!code||!half)return ""; const st=statusByCode(code); if(!st||st.work)return ""; return half==="pm"?"PM休":"AM休"; }; // 半休種別名称：午前を休む（half=am）→「AM休」、午後を休む（pm）→「PM休」。公休か有休かは、全日休暇の欄で分ける
+const kotHalfOf=(code,half)=>{ if(!code||!half)return ""; const st=statusByCode(code); if(!st||st.work)return ""; return (half==="pm"?"PM":"AM")+(isPaidSt(st)?KOT_LEAVE.paid:KOT_LEAVE.off); }; // 半休種別名称：午前を休む（half=am）→「AM有休」「AM公休」、午後を休む（pm）→「PM有休」「PM公休」（KOTは、AM・PM＋休暇区分名で読む）
 const kotHalfLeaveOf=(code,half)=>{ if(!code||!half)return ""; const st=statusByCode(code); if(!st||st.work)return ""; return isPaidSt(st)?KOT_LEAVE.paid:KOT_LEAVE.off; }; // 半日の休みの日も、全日休暇の欄に「有休」「公休」を入れる
 const kotTm=(v,next)=>{ const m=hmToMin(v); return m==null?"":(next?"翌日 ":"当日 ")+Math.floor(m/60)+":"+String(m%60).padStart(2,"0"); }; // 出勤予定・退勤予定：「当日 8:30」「翌日 7:00」
 const kotBr=v=>{ const m=hmToMin(v); return m==null?"":Math.floor(m/60)+":"+String(m%60).padStart(2,"0"); }; // 休憩：「12:00」
@@ -3490,7 +3490,7 @@ function kotBuild(ym,sel){ const dtype=new Set();
           const pb=(lv===KOT_LEAVE.paid&&!half)?kotPaidBase(f,s):null; // 有休の日：台帳で決めたパターン（月給・契約＝日勤A・日勤B、時給＝台帳の勤務時間に合うパターン）のコードと時間
           if(pb){ const a=hmToMin(pb.st), b=hmToMin(pb.en), nx=(a!=null&&b!=null&&b<=a); rows.push({d,f,sid:s.id,line:[dstr,code,pb.pc,kotTm(pb.st,false),kotTm(pb.en,nx),kotBr(pb.bs),kotBr(pb.be),KOT_ZONE?pb.pc:"",lv,""]}); }
           else rows.push({d,f,sid:s.id,line:[dstr,code,"","","","","","",lv,""]}); info.lines++; continue; }
-        if(half&&kotHalfLeaveOf(r[d]||"",half)&&!(f==="kitchen"?kitIsHourly(s):hasOwnTime(s))){ const bp=kotPaidBase(f,s); if(bp)x=bp; } // 月給・契約の半日の休み：台帳で決めた1日の基本パターン（日勤A・日勤B）のコードと時間。全日休暇＝公休・有休、半休種別名称＝AM休・PM休
+        if(half&&kotHalfLeaveOf(r[d]||"",half)&&!(f==="kitchen"?kitIsHourly(s):hasOwnTime(s))){ const bp=kotPaidBase(f,s); if(bp)x=bp; } // 月給・契約の半日の休み：台帳で決めた1日の基本パターン（日勤A・日勤B）のコードと時間。全日休暇＝公休・有休、半休種別名称＝AM有休・PM公休など
         if(x.err){ info.errs.push(`${s.name} ${M}/${d}：${x.err}`); continue; }
         if(!code){ missing=true; continue; }
         const a=hmToMin(x.st), b=hmToMin(x.en), nx=(a!=null&&b!=null&&b<=a);
