@@ -900,7 +900,7 @@
     <div class="edit-list" id="passList"></div>
     <div class="edit-row" style="margin-top:14px;flex-wrap:wrap">
       <input type="email" id="userEmail" placeholder="例：name@gmail.com" autocomplete="off" style="flex:1;min-width:180px">
-      <select id="userRole"><option value="admin">管理者</option><option value="day">デイサービス</option><option value="home">訪問介護</option><option value="office">本部・事務</option><option value="nursing">看護</option><option value="kitchen">栄養士・厨房</option><option value="rehab">リハビリ</option><option value="kyotaku">居宅支援事業所</option><option value="support">サポート</option><option value="test">テスト部署</option></select>
+      <select id="userRole"><option value="admin">管理者</option><option value="day">デイサービス</option><option value="home">訪問介護</option><option value="office">本部・事務</option><option value="nursing">看護</option><option value="kitchen">栄養士・厨房</option><option value="rehab">リハビリ</option><option value="kyotaku">居宅支援事業所</option><option value="support">サポート</option></select>
       <button class="btn" id="userAdd">追加</button>
     </div>
     <h4 style="margin:20px 0 8px;font-size:14px">パスコード（Googleログインのあとに入力）</h4>
@@ -1080,9 +1080,9 @@ const K={
   offtable:"yakuwari:offtable", // 年間休日の表（部署×1〜12月の公休日数）。管理者のみ設定
   theme:"yakuwari:theme" // 表示テーマも施設共通
 };
-const FACILITY_NAME={day:"デイサービス",home:"訪問介護",office:"本部・事務",nursing:"看護",kitchen:"栄養士・厨房",rehab:"リハビリ",kyotaku:"居宅支援事業所",support:"サポート",test:"テスト部署"};
+const FACILITY_NAME={day:"デイサービス",home:"訪問介護",office:"本部・事務",nursing:"看護",kitchen:"栄養士・厨房",rehab:"リハビリ",kyotaku:"居宅支援事業所",support:"サポート"};
 const BOARD_FACILITIES=["home"]; // 役割分担ボードを使う部署（それ以外は勤務表のみ）。デイサービスは使わない（以前のデータは消さずに残す）
-const ALL_FACILITIES=["day","home","office","nursing","kitchen","rehab","kyotaku","support","test"]; // test＝テスト部署（動作確認用。KOT用CSVの書き出しでは、初期状態で対象に入れない）
+const ALL_FACILITIES=["day","home","office","nursing","kitchen","rehab","kyotaku","support"]; // テスト部署は削除（以前のデータは消さずに残す。画面には出さない）
 
 /* ---------- defaults ---------- */
 const STAFF_COLORS=["#3E7CB1","#C7803E","#5B9E7A","#8E6FB0","#C25E6E","#C9A227","#6E8FA6","#4C8C8C","#B2632F","#7C9A46"];
@@ -1225,19 +1225,19 @@ const SUMCOLS_HOME=[
 const SUMCOLS_OFFICE=[{label:"日",codes:["日","出"]},{label:"休",codes:["公","希"]},{label:"有",codes:["有"]}]; // 事務：早番・遅番・夜勤なし
 const SUMCOLS_DAY=[{label:"日",codes:["日","出","朝","夕","朝夕"]},{label:"休",codes:["公","希"]},{label:"有",codes:["有"]},{label:"応",codes:["応"]}]; // デイサービス：日勤（過去の「出」・半休・研修を含む）。早・遅・夜はなし
 const SUMCOLS_KITCHEN=[{label:"出",codes:["朝","朝日","早1","早2","日","遅1","遅2","日夜","夜","早","遅","出"]},{label:"休",codes:["公","希"]},{label:"有",codes:["有"]}]; // 栄養士・厨房：右の集計は、出勤日数・休み・有休だけ（勤務の種類は、日ごとに変わるため、種類別には数えない）
-const SUMCOLS_BY_DEPT={home:SUMCOLS_HOME,nursing:SUMCOLS_HOME,office:SUMCOLS_OFFICE,day:SUMCOLS_DAY,rehab:SUMCOLS_OFFICE,kitchen:SUMCOLS_KITCHEN,kyotaku:SUMCOLS_OFFICE,support:SUMCOLS_OFFICE,test:SUMCOLS_OFFICE};
+const SUMCOLS_BY_DEPT={home:SUMCOLS_HOME,nursing:SUMCOLS_HOME,office:SUMCOLS_OFFICE,day:SUMCOLS_DAY,rehab:SUMCOLS_OFFICE,kitchen:SUMCOLS_KITCHEN,kyotaku:SUMCOLS_OFFICE,support:SUMCOLS_OFFICE};
 // 合計の列は値を出さない（月の日数との照合・赤字表示は行わない）
-const SUMTOTAL_BOX={home:true,nursing:true,office:true,day:true,rehab:true,kitchen:true,kyotaku:true,support:true,test:true}; // 合計は表の外の別枠（右側）に出す
+const SUMTOTAL_BOX={home:true,nursing:true,office:true,day:true,rehab:true,kitchen:true,kyotaku:true,support:true}; // 合計は表の外の別枠（右側）に出す
 const sumColsOf=()=>SUMCOLS_BY_DEPT[FSCOPE]||null;
 // 勤務表の下に出す「日ごとの記号別スタッフ数」の行（指定した部署のみ）
-const SHIFTROWS_BY_DEPT={home:["早","日","遅","夜"],nursing:["早","日","遅","夜"],office:["日"],rehab:["日"],kitchen:["朝","朝日","早","日","遅","日夜","夜"],kyotaku:["日"],support:["日"],test:["日"]};
+const SHIFTROWS_BY_DEPT={home:["早","日","遅","夜"],nursing:["早","日","遅","夜"],office:["日"],rehab:["日"],kitchen:["朝","朝日","早","日","遅","日夜","夜"],kyotaku:["日"],support:["日"]};
 // 早番・日勤・遅番・夜勤の勤務時間（訪問介護・看護）。設定画面で変更できる
 const DEF_SHIFTTIMES={home:{"早":{s:"06:00",e:"15:00"},"日":{s:"08:30",e:"17:30"},"遅":{s:"13:00",e:"22:00"},"夜":{s:"21:00",e:"07:00"}}};
 DEF_SHIFTTIMES.nursing=JSON.parse(JSON.stringify(DEF_SHIFTTIMES.home)); // 看護は、早番6:00〜・遅番13:00〜（常勤）
 DEF_SHIFTTIMES.home["早"]={s:"07:00",e:"16:00"}; DEF_SHIFTTIMES.home["遅"]={s:"12:00",e:"21:00"}; // 訪問介護は、早番7:00〜16:00・遅番12:00〜21:00
 const SHIFT_NAMES={"早":"早番","日":"日勤","遅":"遅番","夜":"夜勤"};
 const shiftTimeLabel=c=>{const t=(S.shiftTimes||{})[c]; return t&&t.s&&t.e?`${t.s.replace(/^0/,"")}〜${t.e.replace(/^0/,"")}`:"";};
-const SHIFTROWS_MIN={office:true,rehab:true,kyotaku:true,support:true,test:true}; // この部署は記号別の行に「1日の最低出勤人数」の不足（赤）も出す
+const SHIFTROWS_MIN={office:true,rehab:true,kyotaku:true,support:true}; // この部署は記号別の行に「1日の最低出勤人数」の不足（赤）も出す
 // 送迎職員は「職種」ではなく、台帳の「送迎が可能」チェックで数える（兼任できる）。他の職種は職種の選択で数える
 // 職種：デイサービスだけ、複数選べる（例：生活相談員＋介護職員）。s.jobs＝選んだ職種すべて、s.job＝その中で並び順が先のもの（勤務表の並びに使う）
 const jobIdsOf=(s,fs)=>((fs||FSCOPE)==="day"&&Array.isArray(s.jobs)&&s.jobs.length)?s.jobs:(s.job?[s.job]:[]);
@@ -1273,8 +1273,7 @@ const DEF_STATUS_ENABLED={
   kitchen:["朝","朝日","早1","早2","遅1","遅2","早","日","遅","日夜","夜","公","有","希"],
   rehab:["日","公","有","希"],
   kyotaku:["日","公","有","希"],
-  support:["日","公","有","希"],
-  test:["日","公","有","希"]
+  support:["日","公","有","希"]
 };
 
 /* ---------- storage（端末内に保存しつつ、Google Cloud（Firebase）と同期） ---------- */
@@ -2195,17 +2194,6 @@ function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>
 const isLockedStaff=s=>s.locked!==false; // 保存済み（登録済み）のスタッフは、「編集」を押すまで変更できない。新しく追加したスタッフは、保存するまで編集できる
 function renderStaffList(){
   const w=$("#staffList");w.innerHTML=""; if(sortStaffByJob()&&ROLE==="admin")saveStaff();
-  if(FSCOPE==="test"&&ROLE==="admin"){ // テスト部署：KOT連携テスト用の架空の5名を、ボタン1つで入れる（同じ名前の人がいれば入れない）
-    const tb=document.createElement('div'); tb.style.cssText="margin-bottom:10px"; tb.innerHTML=`<button class="btn sm" type="button">🧪 テスト用の5名を入れる</button><span style="font-size:12px;color:var(--ink-soft);margin-left:8px">月給1名・契約1名・時給3名（架空の人物）</span>`;
-    tb.querySelector('button').onclick=()=>{ const T=n=>(S.types.find(t=>t.name===n)||{}).id; const all=[0,1,2,3,4,5,6];
-      const list=[{name:"テスト 月給A",typeId:T("月給"),kotCode:"T001"},
-        {name:"テスト 契約A",typeId:T("契約"),kotCode:"T002",workDays:[2,3,4,5,6]},
-        {name:"テスト 時給A",typeId:T("時給"),kotCode:"T003",workTime:{s:"09:00",e:"15:00"},breakYes:false,workDays:[1,3,5]},
-        {name:"テスト 時給B",typeId:T("時給"),kotCode:"T004",workTime:{s:"08:30",e:"17:30"},breakLong:true,workDays:[1,2,4,5]},
-        {name:"テスト 時給C",typeId:T("時給"),kotCode:"T005",workTime:{s:"08:30",e:"17:30"},breakLong:true,workDays:[2,3,5,6]}];
-      let n=0; list.forEach((o,i)=>{ if(S.staff.some(x=>x.name===o.name))return; S.staff.push(Object.assign({id:uid(),color:STAFF_COLORS[(S.staff.length+i)%STAFF_COLORS.length],locked:true},o)); n++; });
-      if(!n){toast("テスト用の5名は、すでに入っています");return;} saveStaff(); renderStaffList(); refreshAll(); toast(`テスト用のスタッフを${n}名入れました`); };
-    w.appendChild(tb); }
   let lastGrp=null;
   S.staff.forEach((s,i)=>{
     if(groupedDept()){ const gk=jobKeyOf(s); if(gk!==lastGrp){ lastGrp=gk; const h=document.createElement('div'); h.className='mlabel'; h.style.marginTop=i?'14px':'0'; h.textContent=(jobGroups().find(x=>x.id===gk)||{}).name; w.appendChild(h); } }
@@ -2922,7 +2910,7 @@ $("#btnTplSave").onclick=openTplSave;$("#btnTplLoad").onclick=openTplLoad;
 $("#btnPrintBoard").onclick=$("#btnPrintRoster").onclick=()=>window.print();
 
 // ---- 管理者：全部署の勤務表をまとめて印刷（A3横・4枚） ----
-const PRINT_PAGES=[["day"],["kyotaku","office","kitchen","support"],["home"],["nursing","rehab"],["test"]];
+const PRINT_PAGES=[["day"],["kyotaku","office","kitchen","support"],["home"],["nursing","rehab"]];
 async function printAllDepartments(){
   const btn=$("#btnPrintAll"); const origLabel=btn.textContent;
   btn.disabled=true; btn.textContent="🖨 準備中…";
@@ -3020,7 +3008,7 @@ $("#btnTheme").onclick=$("#btnTheme2").onclick=toggleTheme;
 (()=>{const th=jget(K.theme,null);if(th)document.documentElement.setAttribute('data-theme',th);})();
 
 /* ================= ログイン（Googleアカウント。管理者が登録した人だけが入れる） ================= */
-const ROLE_LABEL={admin:"管理者",day:"デイサービス",home:"訪問介護",office:"本部・事務",nursing:"看護",kitchen:"栄養士・厨房",rehab:"リハビリ",kyotaku:"居宅支援事業所",support:"サポート",test:"テスト部署"};
+const ROLE_LABEL={admin:"管理者",day:"デイサービス",home:"訪問介護",office:"本部・事務",nursing:"看護",kitchen:"栄養士・厨房",rehab:"リハビリ",kyotaku:"居宅支援事業所",support:"サポート"};
 let ROLE=null, USER_EMAIL=null, entering=false;
 function sessGet(k){try{return sessionStorage.getItem(k);}catch(e){return null;}}
 function sessSet(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}
@@ -3098,6 +3086,7 @@ $("#gatePassBack").onclick=async ()=>{ showGoogleStep(); sessDel("yakuwari:gate:
 async function enterApp(email,role){
   USER_EMAIL=email; ROLE=role; SYNC_ON=true; SYNC_SCOPES=role==="admin"?null:role;
   FSCOPE = ROLE==="admin" ? (sessGet("yakuwari:gate:facility")||"day") : ROLE;
+  if(!ALL_FACILITIES.includes(FSCOPE))FSCOPE="day"; // 削除した部署（テスト部署）を選んだままだった場合
   sessSet("yakuwari:gate:facility",FSCOPE);
   gateMsg(""); $("#gate").hidden=true; $("#appRoot").hidden=false;
   await syncPull();
@@ -3127,7 +3116,7 @@ async function initGate(){
   }catch(e){ gateMsg("接続できませんでした。ネットワークを確認して、ページを開き直してください。"); }
 }
 
-const FACILITY_ICON={day:"📋",home:"🚶",office:"🗂️",nursing:"🩺",kitchen:"🍳",rehab:"🦵",kyotaku:"🏠",support:"🤝",test:"🧪"};
+const FACILITY_ICON={day:"📋",home:"🚶",office:"🗂️",nursing:"🩺",kitchen:"🍳",rehab:"🦵",kyotaku:"🏠",support:"🤝"};
 function updateFacilityUI(){
   const isAdmin=ROLE==="admin";
   $("#facSwitch").hidden=!isAdmin;
@@ -3180,7 +3169,7 @@ async function renderUserList(){
     w.innerHTML="";
     rows.forEach(u=>{
       const row=document.createElement('div');row.className="edit-row";
-      row.innerHTML=`<span style="flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere"></span><select style="flex:none">${Object.keys(ROLE_LABEL).map(k=>`<option value="${k}" ${u.role===k?"selected":""}>${ROLE_LABEL[k]}</option>`).join("")}</select><button class="del" title="この人を削除">🗑</button>`;
+      row.innerHTML=`<span style="flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere"></span><select style="flex:none">${ROLE_LABEL[u.role]?"":`<option value="" selected disabled>（削除した部署）</option>`}${Object.keys(ROLE_LABEL).map(k=>`<option value="${k}" ${u.role===k?"selected":""}>${ROLE_LABEL[k]}</option>`).join("")}</select><button class="del" title="この人を削除">🗑</button>`;
       row.querySelector('span').textContent=u.email;
       row.querySelector('select').onchange=async e=>{ try{ await F.setDoc(F.doc(db,"users",u.email),{role:e.target.value}); toast("変更しました"); }catch(x){ toast("変更できませんでした"); } };
       row.querySelector('.del').onclick=()=>{
@@ -3515,8 +3504,8 @@ function kotWeekCheck(f,s,ym,plan,rows,dtype,info){
     const days=[]; for(let i=0;i<7;i++)days.push(new Date(Y,M-1,ws+i));
     const st=days.map(stateAt), first=st.indexOf("off");
     if(first>=0&&days[first].getMonth()===M-1){ const row=rows.find(x=>x.f===f&&x.sid===s.id&&x.d===days[first].getDate()); if(row)dtype.add(row); } } }
-const kotRealDepts=()=>ALL_FACILITIES.filter(f=>!KOT_EXCLUDE.includes(f)&&f!=="test");
-let kotSel=null; // 書き出す部署（最初は、実際の部署すべて。テスト部署は入れない）
+const kotRealDepts=()=>ALL_FACILITIES.filter(f=>!KOT_EXCLUDE.includes(f));
+let kotSel=null; // 書き出す部署（最初は、実際の部署すべて）
 function renderKot(){ const ym=$("#kotMonth").value; if(!ym)return; if(!kotSel)kotSel=new Set(kotRealDepts());
   const dl=$("#kotDeptList"); dl.innerHTML=""; ALL_FACILITIES.filter(f=>!KOT_EXCLUDE.includes(f)).forEach(f=>{ const lb=document.createElement('label'); lb.style.cssText="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;white-space:nowrap"; lb.innerHTML=`<input type="checkbox" ${kotSel.has(f)?"checked":""} style="width:16px;height:16px;accent-color:var(--accent)">${FACILITY_ICON[f]} ${escapeHtml(FACILITY_NAME[f])}`; lb.querySelector("input").onchange=e=>{ if(e.target.checked)kotSel.add(f); else kotSel.delete(f); renderKot(); }; dl.appendChild(lb); });
   kotCur=kotBuild(ym,kotSel); const td="padding:6px 8px";
